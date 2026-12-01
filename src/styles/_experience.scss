@@ -24,3 +24,6 @@ body{font-size:14px}.shell{grid-template-columns:232px minmax(0,1fr);overflow:hi
  .board-toolbar .filter-primary{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"search filters" "responsible responsible" "clear refresh"}
 }
 }
+
+.search-result {display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.3rem;white-space:normal;overflow-wrap:anywhere;}
+.template-tools{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.4rem 0;}

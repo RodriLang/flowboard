@@ -1,0 +1,3 @@
+<div class="template-tools"><button class="secondary" type="button" [disabled]="busy()" (click)="apply.emit(values()[type()])">Insertar plantilla</button>@if(admin()){<button type="button" class="subtle" [disabled]="busy()" (click)="edit()">Personalizar plantilla</button>}</div>
+@if(editing()){<div class="notice"><label>Plantilla del tipo seleccionado<textarea rows="6" maxlength="12000" [value]="value()" (input)="value.set($any($event.target).value)"></textarea></label><button type="button" class="secondary" [disabled]="busy()" (click)="save()">Guardar plantilla</button> <button type="button" class="subtle" (click)="editing.set(false)">Cancelar</button></div>}
+@if(error()){<p class="error" role="alert">{{error()}}</p>}

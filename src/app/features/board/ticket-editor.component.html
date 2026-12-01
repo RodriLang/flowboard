@@ -6,15 +6,15 @@
 <div>
 <span class="eyebrow">{{ticketCode()||'NUEVO TICKET'}}</span>
 <h2>{{editing()?draft().title:'Crear ticket'}}</h2>
-</div>@if(editing()){<button type="button" class="subtle" (click)="copyLink()">{{copied()?'Copiado':'Copiar enlace'}}</button>}<button class="icon-button" (click)="close.emit()" aria-label="Cerrar">×</button>
+</div>@if(editing()){ @if(!readonly()){<button type="button" class="subtle" [disabled]="busy()" (click)="duplicate.emit()">Duplicar</button>}<button type="button" class="subtle" (click)="copyLink()">{{copied()?'Copiado':'Copiar enlace'}}</button>}<button class="icon-button" (click)="close.emit()" aria-label="Cerrar">×</button>
 </header>
 @if(editing()){<nav class="ticket-section-nav" aria-label="Secciones del ticket"><button type="button" class="subtle" (click)="jumpTo(properties)">Detalles</button><button type="button" class="subtle" (click)="jumpTo(collaboration)">Colaboración</button></nav>}
 <form #properties id="ticket-properties" (ngSubmit)="save.emit(draft())" class="editor-form">
 <label>Título<input name="title" [(ngModel)]="draft().title" required maxlength="180" [disabled]="readonly()||busy()" placeholder="¿Qué hay que hacer?">
 </label>
 <div class="description-heading">
-<label for="description">Descripción</label>@if(!readonly()){<button type="button" class="subtle" (click)="preview.set(!preview())">{{preview()?'Editar texto':'Vista previa'}}</button>}</div>@if(preview()||readonly()){<app-markdown-preview [source]="draft().description"/>}@else{<textarea id="description" name="description" [(ngModel)]="draft().description" rows="7" maxlength="12000" [disabled]="readonly()||busy()" placeholder="Contexto, criterios de aceptación, notas...">
-</textarea>}<small class="muted">Markdown: **negrita**, *cursiva*, listas y código.</small>
+<label for="description">Descripción</label>@if(!readonly()){<button type="button" class="subtle" (click)="preview.set(!preview())">{{preview()?'Editar texto':'Vista previa'}}</button>}</div>@if(preview()||readonly()){<app-markdown-preview [source]="draft().description"/>}@else{<div class="template-tools" aria-label="Formato Markdown"><button type="button" class="secondary" (click)="format('**','**')" aria-label="Negrita"><strong>B</strong></button><button type="button" class="secondary" (click)="format('*','*')" aria-label="Cursiva"><em>I</em></button><button type="button" class="secondary" (click)="format('\n## ','')">Título</button><button type="button" class="secondary" (click)="format('\n- ','')">Lista</button><button type="button" class="secondary" (click)="format('`','`')">Código</button></div><textarea id="description" name="description" [(ngModel)]="draft().description" rows="7" maxlength="12000" [disabled]="readonly()||busy()" placeholder="Contexto, criterios de aceptación, notas...">
+</textarea>}@if(!editing()&&!readonly()){<app-ticket-templates [projectId]="board().project.id" [admin]="board().role==='ADMIN'" [type]="draft().type" (apply)="insertTemplate($event)"/>}@if(templateError()){<p class="error">{{templateError()}}</p>}<small class="muted">Markdown: **negrita**, *cursiva*, listas y código.</small>
 <div class="form-grid">
 <label>Tipo<select name="type" [(ngModel)]="draft().type" [disabled]="readonly()||busy()">@for(t of types;track t){<option [value]="t">{{typeLabels[t]}}</option>}</select>
 </label>

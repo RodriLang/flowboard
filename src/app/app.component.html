@@ -50,7 +50,7 @@
 <span class="topbar-context">{{myTasksOpen()?'Mis tareas':board()?.project?.name||'Espacio de trabajo'}}</span>
 <span class="spacer">
 </span>
-@if(!myTasksOpen() && canAdmin()){<button class="secondary" (click)="adminOpen.set(true)">Administración</button>}<app-notifications (selected)="openNotification($event)"/>
+@if(!myTasksOpen() && canAdmin()){<button class="secondary" (click)="adminOpen.set(true)">Administración</button>}<button class="secondary" (click)="openSearch()" [disabled]="busy()||!!draft()" title="Buscar (Ctrl+K)">Buscar</button><app-notifications (selected)="openNotification($event)"/>
 </header>@if(connectionError()){<div class="error banner" role="alert">{{connectionError()}} <button class="subtle" (click)="refresh()" [disabled]="busy()">Reintentar</button></div>}@if(notice()){<div class="success-toast" role="status">{{notice()}}</div>}@if(error()){<div class="error banner" role="alert">{{error()}} <button class="subtle" (click)="error.set('')">Cerrar</button>
 </div>}@if(myTasksOpen()){<app-my-tasks (open)="openAssigned($event)"/>}@else if(board();as b){<app-board [board]="b" [userId]="user()!.id" [busy]="busy()" (create)="newTicket($event)" (edit)="editTicket($event)" (invite)="openInvite()" (settings)="settingsOpen.set(true)" (refresh)="refresh()" (move)="moveTicket($event)"/>}@else if(boardLoading()){<div class="empty-state">
 <div class="board-skeleton" aria-label="Cargando tablero">
@@ -68,10 +68,11 @@
 <button class="primary" (click)="openProject()">+ Crear proyecto</button>
 </div>}</main>
 </div>
+@if(searchOpen()){<app-global-search (close)="searchOpen.set(false)" (selected)="selectSearch($event)"/>}
 @if(adminOpen()){<app-project-administration [projectId]="activeId()" (close)="adminOpen.set(false)" (changed)="adminChanged()"/>}
 @if(settingsOpen()){ @if(board();as b){<app-project-settings [board]="b" [userId]="user()!.id" (close)="settingsOpen.set(false)" (changed)="refresh(true)" (invite)="settingsOpen.set(false);openInvite()"/>}}
 @if(projectDialog()){<app-project-dialog [workspaces]="workspaces()" [busy]="busy()" [error]="dialogError()" (close)="closeDialogs()" (save)="createProject($event)"/>}
-@if(draft();as d){@if(board();as b){<app-ticket-editor [board]="b" [draft]="d" [userId]="user()!.id" [editing]="!!editingId" [ticketId]="editingId" [readonly]="b.role==='VIEWER'" [busy]="busy()" [error]="dialogError()" [conflict]="conflict()" (reloadConflict)="reloadConflict()" (close)="closeDialogs()" (save)="saveTicket($event)" (remove)="confirmDelete.set(true)" (labelsChanged)="refresh(true)"/>}}
+@if(draft();as d){@if(board();as b){<app-ticket-editor [board]="b" [draft]="d" [userId]="user()!.id" [editing]="!!editingId" [ticketId]="editingId" [readonly]="b.role==='VIEWER'" [busy]="busy()" [error]="dialogError()" [conflict]="conflict()" (reloadConflict)="reloadConflict()" (close)="closeDialogs()" (save)="saveTicket($event)" (duplicate)="duplicateTicket()" (remove)="confirmDelete.set(true)" (labelsChanged)="refresh(true)"/>}}
 @if(inviteDialog()){<div class="overlay" (click)="closeDialogs()">
 </div>
 <section class="drawer compact" role="dialog" aria-modal="true" aria-label="Invitar integrante">

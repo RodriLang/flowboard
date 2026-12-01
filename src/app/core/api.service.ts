@@ -7,6 +7,9 @@ export class ApiError extends Error {constructor(public status:number,message:st
 @Injectable({providedIn:'root'})
 export class ApiService {
  private async request<T>(path:string,method='GET',body?:unknown):Promise<T>{let r:Response;try{r=await fetch('/api'+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});}catch{throw new ApiError(0,'No se pudo conectar. Revisá tu conexión e intentá nuevamente.')}const data=await r.json().catch(()=>null);if(!r.ok)throw new ApiError(r.status,r.status===401?'Tu sesión venció. Copiá los cambios pendientes antes de volver a ingresar.':data?.error??`Error ${r.status}`);return data as T}
+ search(q:string){return this.request<{tickets:AssignedTicket[];truncated:boolean}>('/search?q='+encodeURIComponent(q))}
+ templates(p:string){return this.request<{templates:{type:TicketDraft['type'];description:string}[]}>(`/projects/${p}/templates`)}
+ saveTemplate(p:string,type:TicketDraft['type'],description:string){return this.request(`/projects/${p}/templates`,'PUT',{type,description})}
  administration(p:string){return this.request<AdministrationData>(`/projects/${p}/administration`)}
  adminChange(p:string,b:unknown){return this.request(`/projects/${p}/administration`,'PATCH',b)}
  revokeInvitation(p:string,id:string){return this.request(`/projects/${p}/invitation-management/${id}`,'DELETE')}

@@ -33,7 +33,7 @@
 <option value="late">Vencimiento anterior a hoy</option>
 <option value="today">Vence hoy</option>
 <option value="none">Sin fecha</option>
-</select>
+</select><div class="template-tools"><button class="secondary" (click)="saveFilters()">Guardar filtros</button><button class="secondary" (click)="restoreFilters()">Recuperar filtros</button><small role="status">{{preferenceNotice()}}</small></div>
 </div>}}</div>
 @if(view()==='github'){<app-github [board]="board()" (openTicket)="edit.emit($event)"/>}
 @else if(view()==='planning'){<app-planning [board]="board()" (openTicket)="edit.emit($event)"/>}
