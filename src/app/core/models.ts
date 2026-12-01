@@ -8,7 +8,8 @@ export interface Project {id:string;name:string;code:string;workspace_id:string;
 export interface Column {id:string;name:string;color:string;position:number}
 export interface TicketDraft {title:string;description:string;type:TicketType;priority:Priority;column_id:string;assignee_id:string|null;due_date:string|null}
 export interface Ticket extends TicketDraft {id:string;number:number;creator_id:string;position:number;created_at:string;updated_at:string}
-export interface Board {project:Pick<Project,'id'|'name'|'code'>;role:Role;columns:Column[];tickets:Ticket[];members:Member[]}
+export interface Label {id:string;name:string;color:string}
+export interface Board {labels:Label[];assignments:{ticket_id:string;label_id:string}[];project:Pick<Project,'id'|'name'|'code'>;role:Role;columns:Column[];tickets:Ticket[];members:Member[]}
 export const TYPES:Record<TicketType,string>={STORY:'Historia',TASK:'Tarea',BUG:'Bug',IMPROVEMENT:'Mejora'};
 export const PRIORITIES:Record<Priority,string>={LOW:'Baja',MEDIUM:'Media',HIGH:'Alta',URGENT:'Urgente'};
 
