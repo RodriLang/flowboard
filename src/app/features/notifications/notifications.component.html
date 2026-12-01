@@ -1,0 +1,17 @@
+<button type="button" class="bell" (click)="toggle()" [attr.aria-expanded]="opened()" [attr.aria-label]="'Notificaciones: '+unread()+' sin leer'">
+ <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+ @if(unread()){<span class="count">{{unread()>99?'99+':unread()}}</span>}
+</button>
+@if(opened()){
+ <div class="notification-backdrop" (click)="close()"></div>
+ <section class="notification-panel" aria-label="Centro de notificaciones">
+  <header><h2>Notificaciones</h2><button class="icon-button" type="button" (click)="close()" aria-label="Cerrar notificaciones">×</button></header>
+  <div class="notification-tools"><button type="button" class="subtle" (click)="toggleUnread()" [attr.aria-pressed]="onlyUnread()">{{onlyUnread()?'Ver todas':'Solo sin leer'}}</button><button type="button" class="subtle" [disabled]="!unread()||busy()||loading()" (click)="read('read-all')">Marcar todas como leídas</button></div>
+  @if(error()){<p class="error" role="alert">{{error()}} <button class="subtle" (click)="refresh()">Reintentar</button></p>}
+  <div class="notification-list">
+   @for(n of visible();track n.id){<article [class.unread]="!n.read_at"><button type="button" class="notification-item" [disabled]="busy()||loading()" (click)="open(n)"><span class="event-dot" [class.new]="!n.read_at"></span><span class="event-content"><span><strong>{{n.actor}}</strong> {{labels[n.kind]}}</span><span class="ticket-title">{{n.project_code}}-{{n.number}} · {{n.title}}</span><small class="muted">{{date(n.created_at)}}</small></span></button>@if(!n.read_at){<button type="button" class="icon-button mark-read" [disabled]="busy()||loading()" (click)="read(n.id)" aria-label="Marcar como leída" title="Marcar como leída">✓</button>}</article>}
+   @empty{<p class="notification-empty muted">{{loading()?'Cargando…':onlyUnread()?'No hay notificaciones sin leer en esta lista.':'Todavía no tenés notificaciones.'}}</p>}
+  </div>
+  <footer class="muted">Últimas 50 notificaciones · Actualización cada 30 s</footer>
+ </section>
+}

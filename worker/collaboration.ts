@@ -1,3 +1,4 @@
+import {commented} from './notifications';
 import {Env,body,str,fail,id,json} from './http';
 import {User} from './auth';
 import {role} from './projects';
@@ -19,7 +20,7 @@ export async function collaboration(r:Request,e:Env,u:User,p:string,t:string,res
  }
  if(method==='POST'&&resource==='comments'&&!item){
   const text=str((await body(r)).body,4000);
-  await e.DB.batch([e.DB.prepare('INSERT INTO ticket_comments(id,ticket_id,author_id,body) VALUES(?,?,?,?)').bind(id(),t,u.id,text),activity(e,t,u,'COMMENT','Agregó un comentario')]);
+  await e.DB.batch([e.DB.prepare('INSERT INTO ticket_comments(id,ticket_id,author_id,body) VALUES(?,?,?,?)').bind(id(),t,u.id,text),activity(e,t,u,'COMMENT','Agregó un comentario'),commented(e,p,t,u,text)]);
   return json({ok:true},201);
  }
  if(method==='POST'&&resource==='subtasks'&&!item){

@@ -19,3 +19,6 @@ export interface TicketActivity {id:string;action:string;detail:string;actor:str
 export interface TicketDetail {comments:TicketComment[];subtasks:Subtask[];activity:TicketActivity[]}
 
 export interface AssignedTicket {id:string;number:number;title:string;type:TicketType;priority:Priority;due_date:string|null;project_id:string;project_name:string;project_code:string;column_name:string;column_color:string;is_backlog:number}
+
+export interface NotificationItem {id:string;kind:'ASSIGNED'|'COMMENT'|'MENTION'|'STATUS';created_at:string;read_at:string|null;actor:string;ticket_id:string;title:string;number:number;project_id:string;project_code:string}
+export interface NotificationPage {items:NotificationItem[];unread:number}
