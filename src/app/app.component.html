@@ -40,6 +40,7 @@
 </div>
 <button class="subtle" (click)="toggleTheme()">{{dark()?'☀ Tema claro':'☾ Tema oscuro'}}</button>
 <button class="subtle" (click)="signOut()">Cerrar sesión</button>
+<button class="subtle" (click)="sessionConfirm.set(true)" [disabled]="busy()">Cerrar todas las sesiones</button>
 <small class="muted app-version">v{{version}}</small>
 </div>
 </aside>
@@ -50,7 +51,7 @@
 <span class="spacer">
 </span>
 @if(!myTasksOpen() && canAdmin()){<button class="secondary" (click)="adminOpen.set(true)">Administración</button>}<app-notifications (selected)="openNotification($event)"/>
-</header>@if(notice()){<div class="success-toast" role="status">{{notice()}}</div>}@if(error()){<div class="error banner" role="alert">{{error()}} <button class="subtle" (click)="error.set('')">Cerrar</button>
+</header>@if(connectionError()){<div class="error banner" role="alert">{{connectionError()}} <button class="subtle" (click)="refresh()" [disabled]="busy()">Reintentar</button></div>}@if(notice()){<div class="success-toast" role="status">{{notice()}}</div>}@if(error()){<div class="error banner" role="alert">{{error()}} <button class="subtle" (click)="error.set('')">Cerrar</button>
 </div>}@if(myTasksOpen()){<app-my-tasks (open)="openAssigned($event)"/>}@else if(board();as b){<app-board [board]="b" [userId]="user()!.id" [busy]="busy()" (create)="newTicket($event)" (edit)="editTicket($event)" (invite)="openInvite()" (settings)="settingsOpen.set(true)" (refresh)="refresh()" (move)="moveTicket($event)"/>}@else if(boardLoading()){<div class="empty-state">
 <div class="board-skeleton" aria-label="Cargando tablero">
 <span>
@@ -70,7 +71,7 @@
 @if(adminOpen()){<app-project-administration [projectId]="activeId()" (close)="adminOpen.set(false)" (changed)="adminChanged()"/>}
 @if(settingsOpen()){ @if(board();as b){<app-project-settings [board]="b" [userId]="user()!.id" (close)="settingsOpen.set(false)" (changed)="refresh(true)" (invite)="settingsOpen.set(false);openInvite()"/>}}
 @if(projectDialog()){<app-project-dialog [workspaces]="workspaces()" [busy]="busy()" [error]="dialogError()" (close)="closeDialogs()" (save)="createProject($event)"/>}
-@if(draft();as d){@if(board();as b){<app-ticket-editor [board]="b" [draft]="d" [userId]="user()!.id" [editing]="!!editingId" [ticketId]="editingId" [readonly]="b.role==='VIEWER'" [busy]="busy()" [error]="dialogError()" (close)="closeDialogs()" (save)="saveTicket($event)" (remove)="confirmDelete.set(true)" (labelsChanged)="refresh(true)"/>}}
+@if(draft();as d){@if(board();as b){<app-ticket-editor [board]="b" [draft]="d" [userId]="user()!.id" [editing]="!!editingId" [ticketId]="editingId" [readonly]="b.role==='VIEWER'" [busy]="busy()" [error]="dialogError()" [conflict]="conflict()" (reloadConflict)="reloadConflict()" (close)="closeDialogs()" (save)="saveTicket($event)" (remove)="confirmDelete.set(true)" (labelsChanged)="refresh(true)"/>}}
 @if(inviteDialog()){<div class="overlay" (click)="closeDialogs()">
 </div>
 <section class="drawer compact" role="dialog" aria-modal="true" aria-label="Invitar integrante">
@@ -89,6 +90,7 @@
 </label>
 <button class="secondary" (click)="copyInvite()">{{copied()?'Copiado':'Copiar enlace'}}</button>}@if(dialogError()){<p class="error">{{dialogError()}}</p>}</div>
 </section>}
+@if(sessionConfirm()){<div class="overlay confirm-overlay"></div><section class="confirm-box" role="alertdialog" aria-modal="true"><h2>¿Cerrar todas las sesiones?</h2><p>Se cerrará tu sesión en todos los dispositivos, incluido este. Guardá primero cualquier cambio pendiente.</p><div class="drawer-actions"><button class="secondary" (click)="sessionConfirm.set(false)">Cancelar</button><button class="danger-button" [disabled]="busy()" (click)="signOutAll()">Cerrar todas</button></div></section>}
 @if(confirmDelete()){<div class="overlay confirm-overlay">
 </div>
 <section class="confirm-box" role="alertdialog" aria-modal="true">

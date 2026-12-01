@@ -10,27 +10,27 @@
 </header>
 @if(editing()){<nav class="ticket-section-nav" aria-label="Secciones del ticket"><button type="button" class="subtle" (click)="jumpTo(properties)">Detalles</button><button type="button" class="subtle" (click)="jumpTo(collaboration)">Colaboración</button></nav>}
 <form #properties id="ticket-properties" (ngSubmit)="save.emit(draft())" class="editor-form">
-<label>Título<input name="title" [(ngModel)]="draft().title" required maxlength="180" [disabled]="readonly()" placeholder="¿Qué hay que hacer?">
+<label>Título<input name="title" [(ngModel)]="draft().title" required maxlength="180" [disabled]="readonly()||busy()" placeholder="¿Qué hay que hacer?">
 </label>
 <div class="description-heading">
-<label for="description">Descripción</label>@if(!readonly()){<button type="button" class="subtle" (click)="preview.set(!preview())">{{preview()?'Editar texto':'Vista previa'}}</button>}</div>@if(preview()||readonly()){<app-markdown-preview [source]="draft().description"/>}@else{<textarea id="description" name="description" [(ngModel)]="draft().description" rows="7" maxlength="12000" [disabled]="readonly()" placeholder="Contexto, criterios de aceptación, notas...">
+<label for="description">Descripción</label>@if(!readonly()){<button type="button" class="subtle" (click)="preview.set(!preview())">{{preview()?'Editar texto':'Vista previa'}}</button>}</div>@if(preview()||readonly()){<app-markdown-preview [source]="draft().description"/>}@else{<textarea id="description" name="description" [(ngModel)]="draft().description" rows="7" maxlength="12000" [disabled]="readonly()||busy()" placeholder="Contexto, criterios de aceptación, notas...">
 </textarea>}<small class="muted">Markdown: **negrita**, *cursiva*, listas y código.</small>
 <div class="form-grid">
-<label>Tipo<select name="type" [(ngModel)]="draft().type" [disabled]="readonly()">@for(t of types;track t){<option [value]="t">{{typeLabels[t]}}</option>}</select>
+<label>Tipo<select name="type" [(ngModel)]="draft().type" [disabled]="readonly()||busy()">@for(t of types;track t){<option [value]="t">{{typeLabels[t]}}</option>}</select>
 </label>
-<label>Prioridad<select name="priority" [(ngModel)]="draft().priority" [disabled]="readonly()">@for(p of priorities;track p){<option [value]="p">{{priorityLabels[p]}}</option>}</select>
+<label>Prioridad<select name="priority" [(ngModel)]="draft().priority" [disabled]="readonly()||busy()">@for(p of priorities;track p){<option [value]="p">{{priorityLabels[p]}}</option>}</select>
 </label>
 </div>@if(editing()){<small class="muted">Creado por {{creatorName()}}</small>}<div class="form-grid">
-<label>Vencimiento<input type="date" name="due_date" [ngModel]="draft().due_date||''" (ngModelChange)="draft().due_date=$event||null" [disabled]="readonly()">
+<label>Vencimiento<input type="date" name="due_date" [ngModel]="draft().due_date||''" (ngModelChange)="draft().due_date=$event||null" [disabled]="readonly()||busy()">
 </label>
-<label>Estado<select name="column" [(ngModel)]="draft().column_id" [disabled]="readonly()">@for(c of board().columns;track c.id){<option [value]="c.id">{{c.name}}</option>}</select>
+<label>Estado<select name="column" [(ngModel)]="draft().column_id" [disabled]="readonly()||busy()">@for(c of board().columns;track c.id){<option [value]="c.id">{{c.name}}</option>}</select>
 </label>
 </div>
-<label>Responsable<select name="assignee" [(ngModel)]="draft().assignee_id" [disabled]="readonly()">
+<label>Responsable<select name="assignee" [(ngModel)]="draft().assignee_id" [disabled]="readonly()||busy()">
 <option [ngValue]="null">Sin asignar</option>@for(m of board().members;track m.id){<option [ngValue]="m.id">{{m.name}}</option>}</select>
-</label>@if(!readonly()){<button type="button" class="subtle" (click)="draft().assignee_id=userId()">Asignarme a mí</button>}@if(error()){<p class="error" role="alert">{{error()}}</p>}<div class="drawer-actions ticket-save-actions">@if(editing()&&board().role==='ADMIN'){<button type="button" class="danger-button" [disabled]="busy()" (click)="remove.emit()">Archivar / eliminar</button>}<span class="spacer">
+</label>@if(!readonly()){<button type="button" class="subtle" [disabled]="busy()" (click)="draft().assignee_id=userId()">Asignarme a mí</button>}@if(error()){<p class="error" role="alert">{{error()}}</p>}@if(conflict()){<div class="notice" role="alert"><p>Tu borrador se conserva. Copialo antes de cargar la versión actual; deberás revisar y aplicar nuevamente tus cambios.</p><button type="button" class="secondary" (click)="copyDraft()">{{draftCopied()?'Borrador copiado':'Copiar borrador'}}</button> <button type="button" class="secondary" [disabled]="busy()" (click)="reloadConflict.emit()">Descartar borrador y cargar versión actual</button></div>}<div class="drawer-actions ticket-save-actions">@if(editing()&&board().role==='ADMIN'){<button type="button" class="danger-button" [disabled]="busy()" (click)="remove.emit()">Archivar / eliminar</button>}<span class="spacer">
 </span>
-<button type="button" class="secondary" (click)="close.emit()">{{readonly()?'Cerrar':'Cancelar'}}</button>@if(!readonly()){<button class="primary" type="submit" [disabled]="busy()||!draft().title.trim()">{{busy()?'Guardando…':'Guardar ticket'}}</button>}</div>
+<button type="button" class="secondary" (click)="close.emit()">{{readonly()?'Cerrar':'Cancelar'}}</button>@if(!readonly()){<button class="primary" type="submit" [disabled]="busy()||conflict()||!draft().title.trim()">{{busy()?'Guardando…':'Guardar ticket'}}</button>}</div>
 </form><div #collaboration>@if(ticketId();as t){<section class="editor-form ticket-label-editor">
 <h3>Etiquetas</h3>
 <div class="ticket-labels">@for(l of board().labels;track l.id){<button type="button" class="secondary label-toggle" [class.selected]="selectedLabels().includes(l.id)" [attr.aria-pressed]="selectedLabels().includes(l.id)" [disabled]="readonly()||labelBusy()" (click)="toggleLabel(l.id)">
