@@ -1,9 +1,13 @@
+import type {GitHubData} from '../features/github/github.component';
 import {PlanningData} from '../features/planning/planning.models';
 import {Injectable} from '@angular/core';
 import {AssignedTicket,NotificationPage,Board,Project,Role,TicketDetail,TicketDraft,User,Workspace} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService {
  private async request<T>(path:string,method='GET',body?:unknown):Promise<T>{const r=await fetch('/api'+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const data=await r.json().catch(()=>null);if(!r.ok)throw new Error(data?.error??`Error ${r.status}`);return data as T}
+ github(p:string,ticket?:number){return this.request<GitHubData>(`/projects/${p}/github${ticket?'?ticket='+ticket:''}`)}
+ githubSetup(p:string,id:string){return this.request<{url:string;secret:string}>(`/projects/${p}/github/${id}`)}
+ updateGithub(p:string,method:string,id?:string,b?:unknown){return this.request(`/projects/${p}/github${id?'/'+id:''}`,method,b)}
  planning(p:string){return this.request<PlanningData>(`/projects/${p}/planning`)}
  updatePlanning(p:string,resource:string,method:string,item?:string,body?:unknown){return this.request(`/projects/${p}/planning/${resource}${item?'/'+item:''}`,method,body)}
  settings(p:string,resource:string,method:string,id?:string,body?:unknown){return this.request(`/projects/${p}/${resource}${id?'/'+id:''}`,method,body)}
