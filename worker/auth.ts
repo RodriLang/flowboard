@@ -1,6 +1,6 @@
 import {Env,fail,hash,id,token,cookie,setCookie,now,json} from './http';
 export interface User {id:string;email:string;name:string;avatar:string|null}
-export async function current(r:Request,e:Env):Promise<User|null>{const t=cookie(r,'fb_session');if(!t)return null;return e.DB.prepare('SELECT u.id,u.email,u.name,u.avatar FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').bind(await hash(t),now()).first<User>()}
+export async function current(r:Request,e:Env):Promise<User|null>{const t=cookie(r,'fb_session');if(!/^[a-f0-9]{64}$/.test(t))return null;return e.DB.prepare('SELECT u.id,u.email,u.name,u.avatar FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').bind(await hash(t),now()).first<User>()}
 export async function requireUser(r:Request,e:Env){return await current(r,e)??fail(401,'Iniciá sesión')}
 function redirect(location:string,cookies:string[]=[]){const h=new Headers({Location:location,'Cache-Control':'no-store'});for(const c of cookies)h.append('Set-Cookie',c);return new Response(null,{status:302,headers:h})}
 async function challenge(v:string){const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
