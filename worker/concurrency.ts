@@ -6,6 +6,7 @@ export function revision(value:unknown):number {
  return value;
 }
 export const WRITE_ALLOWED=`EXISTS(SELECT 1 FROM project_members m JOIN projects p ON p.id=m.project_id WHERE m.project_id=? AND m.user_id=? AND m.role IN ('ADMIN','MEMBER') AND p.archived_at IS NULL)`;
+export const ACTIVE_TICKET=`EXISTS(SELECT 1 FROM tickets WHERE project_id=? AND id=? AND archived_at IS NULL AND deleted_at IS NULL)`;
 export const CURRENT_TICKET=`EXISTS(SELECT 1 FROM tickets WHERE project_id=? AND id=? AND revision=? AND archived_at IS NULL AND deleted_at IS NULL)`;
 export async function guardedBatch(e:Env,p:string,u:User,condition:string,args:(string|number|null)[],statements:D1PreparedStatement[]){
  const key=id();

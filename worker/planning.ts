@@ -1,3 +1,4 @@
+import {guardedBatch,ACTIVE_TICKET} from './concurrency';
 import {Env,body,str,choice,fail,id,json} from './http';
 import {User} from './auth';
 import {role} from './projects';
@@ -40,7 +41,8 @@ export async function planning(r:Request,e:Env,u:User,p:string,resource?:string,
   const old=await db.prepare('SELECT sprint_id FROM ticket_sprints WHERE project_id=? AND ticket_id=?').bind(p,item).first<{sprint_id:string}>();
   if(epic&&!await db.prepare('SELECT id FROM project_epics WHERE project_id=? AND id=?').bind(p,epic).first())return fail(400,'Épica inválida');
   if(sprint){const s=await db.prepare('SELECT status FROM project_sprints WHERE project_id=? AND id=?').bind(p,sprint).first<{status:SprintStatus}>();if(!s||(s.status==='CLOSED'&&old?.sprint_id!==sprint))return fail(409,'Sprint inválido o cerrado');}
-  await db.batch([
+  const condition=ACTIVE_TICKET+(epic?' AND EXISTS(SELECT 1 FROM project_epics WHERE project_id=? AND id=?)':'')+(sprint?" AND EXISTS(SELECT 1 FROM project_sprints WHERE project_id=? AND id=? AND (status<>'CLOSED' OR EXISTS(SELECT 1 FROM ticket_sprints WHERE project_id=? AND ticket_id=? AND sprint_id=?)))":'');
+  await guardedBatch(e,p,u,condition,[p,item,...(epic?[p,epic]:[]),...(sprint?[p,sprint,p,item,sprint]:[])],[
    db.prepare('DELETE FROM ticket_epics WHERE project_id=? AND ticket_id=?').bind(p,item),
    ...(epic?[db.prepare('INSERT INTO ticket_epics VALUES(?,?,?)').bind(p,item,epic)]:[]),
    db.prepare('DELETE FROM ticket_sprints WHERE project_id=? AND ticket_id=?').bind(p,item),

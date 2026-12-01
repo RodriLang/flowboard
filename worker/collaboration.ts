@@ -1,3 +1,4 @@
+import {guardedBatch,ACTIVE_TICKET} from './concurrency';
 import {commented} from './notifications';
 import {Env,body,str,fail,id,json} from './http';
 import {User} from './auth';
@@ -20,21 +21,21 @@ export async function collaboration(r:Request,e:Env,u:User,p:string,t:string,res
  }
  if(method==='POST'&&resource==='comments'&&!item){
   const text=str((await body(r)).body,4000);
-  await e.DB.batch([e.DB.prepare('INSERT INTO ticket_comments(id,ticket_id,author_id,body) VALUES(?,?,?,?)').bind(id(),t,u.id,text),activity(e,t,u,'COMMENT','Agregó un comentario'),commented(e,p,t,u,text)]);
+  await guardedBatch(e,p,u,ACTIVE_TICKET,[p,t],[e.DB.prepare('INSERT INTO ticket_comments(id,ticket_id,author_id,body) VALUES(?,?,?,?)').bind(id(),t,u.id,text),activity(e,t,u,'COMMENT','Agregó un comentario'),commented(e,p,t,u,text)]);
   return json({ok:true},201);
  }
  if(method==='POST'&&resource==='subtasks'&&!item){
   const title=str((await body(r)).title,180);
-  await e.DB.batch([e.DB.prepare('INSERT INTO ticket_subtasks(id,ticket_id,title,position) VALUES(?,?,?,COALESCE((SELECT MAX(position)+1 FROM ticket_subtasks WHERE ticket_id=?),0))').bind(id(),t,title,t),activity(e,t,u,'SUBTASK','Agregó: '+title)]);
+  await guardedBatch(e,p,u,ACTIVE_TICKET,[p,t],[e.DB.prepare('INSERT INTO ticket_subtasks(id,ticket_id,title,position) VALUES(?,?,?,COALESCE((SELECT MAX(position)+1 FROM ticket_subtasks WHERE ticket_id=?),0))').bind(id(),t,title,t),activity(e,t,u,'SUBTASK','Agregó: '+title)]);
   return json({ok:true},201);
  }
  if(resource==='subtasks'&&item&&(method==='PATCH'||method==='DELETE')){
   const sub=await e.DB.prepare('SELECT title,completed FROM ticket_subtasks WHERE ticket_id=? AND id=?').bind(t,item).first<{title:string;completed:number}>();
   if(!sub)return fail(404,'Subtarea no encontrada');
-  if(method==='DELETE') await e.DB.batch([e.DB.prepare('DELETE FROM ticket_subtasks WHERE ticket_id=? AND id=?').bind(t,item),activity(e,t,u,'SUBTASK','Eliminó: '+sub.title)]);
+  if(method==='DELETE') await guardedBatch(e,p,u,ACTIVE_TICKET+' AND EXISTS(SELECT 1 FROM ticket_subtasks WHERE ticket_id=? AND id=? AND completed=?)',[p,t,t,item,sub.completed],[e.DB.prepare('DELETE FROM ticket_subtasks WHERE ticket_id=? AND id=?').bind(t,item),activity(e,t,u,'SUBTASK','Eliminó: '+sub.title)]);
   else {
    const b=await body(r); if(typeof b.completed!=='boolean')return fail(400,'Estado inválido');
-   await e.DB.batch([e.DB.prepare('UPDATE ticket_subtasks SET completed=? WHERE ticket_id=? AND id=?').bind(Number(b.completed),t,item),activity(e,t,u,'SUBTASK',(b.completed?'Completó: ':'Reabrió: ')+sub.title)]);
+   await guardedBatch(e,p,u,ACTIVE_TICKET+' AND EXISTS(SELECT 1 FROM ticket_subtasks WHERE ticket_id=? AND id=? AND completed=?)',[p,t,t,item,sub.completed],[e.DB.prepare('UPDATE ticket_subtasks SET completed=? WHERE ticket_id=? AND id=?').bind(Number(b.completed),t,item),activity(e,t,u,'SUBTASK',(b.completed?'Completó: ':'Reabrió: ')+sub.title)]);
   }
   return json({ok:true});
  }
