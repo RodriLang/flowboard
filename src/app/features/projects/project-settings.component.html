@@ -1,5 +1,5 @@
 <div class="overlay" (click)="!busy() && close.emit()"></div>
-<section class="drawer project-settings" role="dialog" aria-modal="true" aria-label="Configuración del proyecto">
+<section class="drawer project-settings" role="dialog" aria-modal="true" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" aria-label="Configuración del proyecto">
 <header class="drawer-head"><div><span class="eyebrow">{{board().project.code}}</span><h2>Configuración del proyecto</h2></div><button class="icon-button" [disabled]="busy()" (click)="close.emit()" aria-label="Cerrar">×</button></header>
 <div class="editor-form">
 <nav class="settings-tabs" aria-label="Configuración"><button class="secondary" [class.selected]="tab()==='columns'" [disabled]="busy()" (click)="select('columns')">Columnas</button><button class="secondary" [class.selected]="tab()==='labels'" [disabled]="busy()" (click)="select('labels')">Etiquetas</button><button class="secondary" [class.selected]="tab()==='members'" [disabled]="busy()" (click)="select('members')">Integrantes</button></nav>

@@ -1,7 +1,7 @@
 <div class="overlay" (click)="close.emit()"></div>
-<section class="drawer" role="dialog" aria-modal="true" aria-label="Búsqueda global">
+<section class="drawer" role="dialog" aria-modal="true" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" aria-label="Búsqueda global">
 <header class="drawer-head"><h2>Buscar en todos los proyectos</h2><button class="icon-button" (click)="close.emit()" aria-label="Cerrar">×</button></header>
-<div class="editor-form"><label>Buscar tickets<input autofocus maxlength="120" [value]="query()" (input)="change($any($event.target).value)" placeholder="Código, título o descripción"></label>
+<div class="editor-form"><label>Buscar tickets<input cdkFocusInitial maxlength="120" [value]="query()" (input)="change($any($event.target).value)" placeholder="Código, título o descripción"></label>
 @if(error()){<p class="error" role="alert">{{error()}}</p>}@else if(busy()){<p role="status">Buscando…</p>}@else if(query().trim().length<2){<p class="muted">Ingresá al menos dos caracteres.</p>}@else if(!rows().length){<p class="muted">No hay resultados.</p>}
 @for(t of rows();track t.id){<button class="secondary search-result" (click)="selected.emit(t)"><small>{{t.project_name}} · {{t.project_code}}-{{t.number}}</small><strong>{{t.title}}</strong><small>{{t.column_name}}</small></button>}
 @if(truncated()){<p class="muted">Se muestran 50 resultados. Refiná la búsqueda.</p>}</div></section>

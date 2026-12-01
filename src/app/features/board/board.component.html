@@ -5,10 +5,10 @@
 <h1>{{board().project.name}}</h1>@if(board().project.archived_at){<p class="muted">Proyecto archivado · Solo lectura</p>}
 <p class="muted">{{board().project.description || "Organizá el trabajo y mantené al equipo al día."}}</p>
 </div>
-<div class="toolbar-actions">@if(board().role==='ADMIN'){<button class="secondary" (click)="settings.emit()">
+<div class="toolbar-actions">@if(board().role==='ADMIN'&&editable()){<button class="secondary" (click)="settings.emit()">
 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.72v.5a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.73v-.5a2 2 0 0 1 1-1.73l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/>
-</svg> Configuración</button>}@if(board().role!=='VIEWER'&&view()!=='planning'&&view()!=='github'){<button class="primary" [disabled]="busy() || (view()==='backlog' && !backlogColumn())" (click)="create.emit(defaultColumn())">+ Nuevo ticket</button>}</div>
+</svg> Configuración</button>}@if(editable()&&view()!=='planning'&&view()!=='github'){<button class="primary" [disabled]="busy() || (view()==='backlog' && !backlogColumn())" (click)="create.emit(defaultColumn())">+ Nuevo ticket</button>}</div>
 </div>
 <div class="board-toolbar">
 <nav class="productivity-tabs" aria-label="Vistas del proyecto">@for(v of views;track v.id){<button class="subtle" [class.selected]="view()===v.id" [attr.aria-pressed]="view()===v.id" (click)="view.set(v.id)">{{v.name}}</button>}</nav>@if(view()!=='planning'&&view()!=='github'){<div class="filters filter-primary">
@@ -17,11 +17,11 @@
 <option value="all">Todos los responsables</option>
 <option value="mine">Mis tareas</option>
 <option value="none">Sin asignar</option>@for(m of otherMembers();track m.id){<option [value]="m.id">{{m.name}}</option>}</select>
-<button class="secondary filter-toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+<button class="secondary filter-toggle" [attr.aria-expanded]="filtersOpen()" aria-controls="advanced-filters" (click)="filtersOpen.set(!filtersOpen())">
 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 <path d="M4 7h16M7 12h10M10 17h4"/>
-</svg> Filtros <span class="filter-indicator" [class.filter-indicator-hidden]="!filtered()" [attr.aria-label]="filtered()?'Filtros activos':null"></span></button><button class="subtle filter-clear" [class.filter-clear-hidden]="!filtered()" [disabled]="!filtered()" (click)="reset()">Limpiar filtros</button><button class="icon-button refresh" title="Actualizar" aria-label="Actualizar" (click)="refresh.emit()">↻</button>
-</div>@if(filtersOpen()){<div class="filters filter-advanced">
+</svg> Filtros <span class="filter-indicator" [class.filter-indicator-hidden]="!filtered()" [attr.aria-label]="filtered()?'Filtros activos':null"></span></button><button class="subtle filter-clear" [class.filter-clear-hidden]="!filtered()" [disabled]="!filtered()" (click)="reset()">Limpiar filtros</button><button class="icon-button refresh" [disabled]="busy()" title="Actualizar" aria-label="Actualizar" (click)="refresh.emit()">↻</button>
+</div>@if(filtersOpen()){<div class="filters filter-advanced" id="advanced-filters">
 <select aria-label="Filtrar por etiqueta" [value]="label()" (change)="label.set($any($event.target).value)">
 <option value="all">Todas las etiquetas</option>@for(l of board().labels;track l.id){<option [value]="l.id">{{l.name}}</option>}</select>
 <select aria-label="Tipo" [value]="type()" (change)="type.set($any($event.target).value)">
@@ -46,9 +46,9 @@
 <h3>{{c.name}}</h3>
 <span class="count">{{tickets(c.id).length}}</span>
 <span class="spacer">
-</span>@if(board().role!=='VIEWER'){<button class="icon-button" [attr.aria-label]="'Crear en '+c.name" (click)="create.emit(c.id)">+</button>}</header>
-<div class="ticket-list" cdkDropList [cdkDropListData]="c.id" [cdkDropListDisabled]="board().role==='VIEWER'||busy()" [cdkDropListSortingDisabled]="filtered()" (cdkDropListDropped)="drop($event)">@for(t of tickets(c.id);track t.id){<article class="ticket" cdkDrag [cdkDragData]="t" [cdkDragStartDelay]="{touch:250,mouse:0}" [cdkDragDisabled]="board().role==='VIEWER'||busy()">
-<button class="ticket-open" (click)="edit.emit(t)">
+</span>@if(editable()){<button class="icon-button" [attr.aria-label]="'Crear en '+c.name" (click)="create.emit(c.id)">+</button>}</header>
+<div class="ticket-list" cdkDropList [cdkDropListData]="c.id" [cdkDropListDisabled]="!editable()||busy()" [cdkDropListSortingDisabled]="filtered()" (cdkDropListDropped)="drop($event)">@for(t of tickets(c.id);track t.id){<article class="ticket" cdkDrag [cdkDragData]="t" [cdkDragStartDelay]="{touch:250,mouse:0}" [cdkDragDisabled]="!editable()||busy()">
+<button class="ticket-open" [attr.aria-label]="board().project.code+'-'+t.number+': '+t.title" (click)="edit.emit(t)">
 <div class="ticket-meta">
 <span class="type" [attr.data-type]="t.type">{{typeLabels[t.type]}}</span>
 <span class="ticket-code">{{board().project.code}}-{{t.number}}</span>
@@ -63,14 +63,14 @@
 <span class="avatar small" [attr.aria-label]="memberName(t.assignee_id)" [title]="memberName(t.assignee_id)">{{initials(memberName(t.assignee_id))}}</span>
 </div>
 </button>
-</article>}@empty{<div class="empty-column">Sin tickets</div>}</div></section>}</div>}
+</article>}@empty{<div class="empty-column">{{filtered()?'Sin coincidencias':'Sin tickets'}}</div>}</div></section>}</div>}
 @else {
 <section class="productivity-list">
 @if(view()==='backlog'&&!backlogColumn()){<p class="muted">No hay una columna de backlog configurada. Un administrador puede elegirla en Configuración → Columnas.</p>}
 @else {<div class="list-heading">
 <div>
 <h2>{{view()==='backlog'?'Backlog':'Todos los tickets'}}</h2>
-<p class="muted">{{visibleRows().length}} tickets</p>
+<p class="muted" role="status">{{visibleRows().length}} tickets</p>
 </div>
 <label>Orden<select [value]="sort()" (change)="sort.set($any($event.target).value)">
 <option value="position">Estado y posición</option>
@@ -89,7 +89,7 @@
 <span class="muted">{{columnName(t.column_id)}}</span>
 <span class="muted">{{memberName(t.assignee_id)}}</span>
 <span class="muted">{{t.due_date||'Sin fecha'}}</span>
-</button>@if(view()==='backlog'&&board().role!=='VIEWER'){<button class="secondary" [disabled]="busy()||!workColumns().length" (click)="plan(t)">Planificar</button>}</article>}@empty{<p class="empty-column">No hay tickets que coincidan.</p>}</div>}
+</button>@if(view()==='backlog'&&editable()){<button class="secondary" [disabled]="busy()||!workColumns().length" (click)="plan(t)">Planificar</button>}</article>}@empty{<p class="empty-column">No hay tickets que coincidan.</p>}</div>}
 </section>}
 
 }

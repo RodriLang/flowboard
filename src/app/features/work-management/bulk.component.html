@@ -1,5 +1,5 @@
-<div class="template-tools"><button class="secondary" (click)="exportCsv()">Exportar CSV</button>@if(board().role!=='VIEWER'){<button class="secondary" (click)="opened.set(!opened())" [disabled]="busy()" [attr.aria-expanded]="opened()">{{opened()?'Cerrar selección':'Operaciones masivas'}}</button>}</div>
-@if(opened()&&board().role!=='VIEWER'){
+<div class="template-tools"><button class="secondary" (click)="exportCsv()">Exportar CSV</button>@if(board().role!=='VIEWER'&&!board().project.archived_at){<button class="secondary" (click)="opened.set(!opened())" [disabled]="busy()" [attr.aria-expanded]="opened()">{{opened()?'Cerrar selección':'Operaciones masivas'}}</button>}</div>
+@if(opened()&&board().role!=='VIEWER'&&!board().project.archived_at){
 <section class="editor-form"><h3>Modificar tickets ({{chosen().length}}/10)</h3><small class="muted">Seleccioná los tickets del listado actual.</small>
 <div class="bulk-options">@for(t of rows();track t.id){<label><input type="checkbox" [checked]="selected().includes(t.id)" [disabled]="busy()||confirm()||(!selected().includes(t.id)&&selected().length>=10)" (change)="toggle(t.id)"> {{board().project.code}}-{{t.number}} · {{t.title}}</label>}</div>
 <label>Acción<select [ngModel]="action()" (ngModelChange)="action.set($event);value.set('');confirm.set(false)" [disabled]="busy()"><option value="priority">Prioridad</option><option value="assignee">Responsable</option><option value="column">Estado</option></select></label>

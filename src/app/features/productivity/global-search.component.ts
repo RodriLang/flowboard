@@ -1,7 +1,8 @@
+import {CdkTrapFocus} from '@angular/cdk/a11y';
 import {Component,inject,output,signal,OnDestroy} from '@angular/core';
 import {ApiService} from '../../core/api.service';
 import {AssignedTicket} from '../../core/models';
-@Component({selector:'app-global-search',standalone:true,templateUrl:'./global-search.component.html'})
+@Component({selector:'app-global-search',standalone:true,imports:[CdkTrapFocus],templateUrl:'./global-search.component.html'})
 export class GlobalSearchComponent implements OnDestroy {
  private api=inject(ApiService); private sequence=0; private timer?:ReturnType<typeof setTimeout>;
  close=output<void>(); selected=output<AssignedTicket>(); query=signal(''); rows=signal<AssignedTicket[]>([]); error=signal(''); busy=signal(false); truncated=signal(false);

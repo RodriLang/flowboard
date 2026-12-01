@@ -1,3 +1,4 @@
+import {CdkTrapFocus} from '@angular/cdk/a11y';
 import {TicketWorkComponent} from '../work-management/ticket-work.component';
 import {AttachmentsComponent} from '../attachments/attachments.component';
 import {TicketTemplatesComponent} from '../productivity/ticket-templates.component';
@@ -8,7 +9,7 @@ import {MarkdownPreviewComponent} from '../tickets/markdown-preview.component';
 import {inject,Component,input,output,signal,computed} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Board,TicketDraft,TYPES,PRIORITIES,TicketType,Priority} from '../../core/models';
-@Component({selector:'app-ticket-editor',standalone:true,imports:[TicketWorkComponent,AttachmentsComponent,TicketTemplatesComponent,FormsModule,TicketCollaborationComponent,MarkdownPreviewComponent,GitHubTicketComponent],templateUrl:'./ticket-editor.component.html'})
+@Component({selector:'app-ticket-editor',standalone:true,imports:[CdkTrapFocus,TicketWorkComponent,AttachmentsComponent,TicketTemplatesComponent,FormsModule,TicketCollaborationComponent,MarkdownPreviewComponent,GitHubTicketComponent],templateUrl:'./ticket-editor.component.html'})
 export class TicketEditorComponent {duplicate=output<void>();
  insertTemplate(text:string){if(this.readonly()||this.busy())return;const d=this.draft();const combined=d.description.trim()?d.description+'\n\n'+text:text;if(combined.length>12000){this.templateError.set('La descripción superaría los 12.000 caracteres.');return}d.description=combined;this.templateError.set('');this.preview.set(false)}
  templateError=signal('');

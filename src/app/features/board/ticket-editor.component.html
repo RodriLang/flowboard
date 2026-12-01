@@ -1,7 +1,7 @@
 
 <div class="overlay" (click)="close.emit()">
 </div>
-<section class="drawer ticket-detail-drawer" role="dialog" aria-modal="true" aria-label="Editar ticket">
+<section class="drawer ticket-detail-drawer" role="dialog" aria-modal="true" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" [attr.aria-label]="editing()?'Detalle del ticket':'Crear ticket'">
 <header class="drawer-head">
 <div>
 <span class="eyebrow">{{ticketCode()||'NUEVO TICKET'}}</span>
@@ -9,8 +9,8 @@
 </div>@if(editing()){ @if(!readonly()){<button type="button" class="subtle" [disabled]="busy()" (click)="duplicate.emit()">Duplicar</button>}<button type="button" class="subtle" (click)="copyLink()">{{copied()?'Copiado':'Copiar enlace'}}</button>}<button class="icon-button" (click)="close.emit()" aria-label="Cerrar">×</button>
 </header>
 @if(editing()){<nav class="ticket-section-nav" aria-label="Secciones del ticket"><button type="button" class="subtle" (click)="jumpTo(properties)">Detalles</button><button type="button" class="subtle" (click)="jumpTo(collaboration)">Colaboración</button></nav>}
-<form #properties id="ticket-properties" (ngSubmit)="save.emit(draft())" class="editor-form">
-<label>Título<input name="title" [(ngModel)]="draft().title" required maxlength="180" [disabled]="readonly()||busy()" placeholder="¿Qué hay que hacer?">
+<form #ticketForm="ngForm" #properties id="ticket-properties" (ngSubmit)="ticketForm.valid && !readonly() && !busy() && !conflict() && save.emit(draft())" class="editor-form">
+<label>Título<input cdkFocusInitial name="title" [(ngModel)]="draft().title" required maxlength="180" [disabled]="readonly()||busy()" placeholder="¿Qué hay que hacer?">
 </label>
 <div class="description-heading">
 <label for="description">Descripción</label>@if(!readonly()){<button type="button" class="subtle" (click)="preview.set(!preview())">{{preview()?'Editar texto':'Vista previa'}}</button>}</div>@if(preview()||readonly()){<app-markdown-preview [source]="draft().description"/>}@else{<div class="template-tools" aria-label="Formato Markdown"><button type="button" class="secondary" (click)="format('**','**')" aria-label="Negrita"><strong>B</strong></button><button type="button" class="secondary" (click)="format('*','*')" aria-label="Cursiva"><em>I</em></button><button type="button" class="secondary" (click)="format('\n## ','')">Título</button><button type="button" class="secondary" (click)="format('\n- ','')">Lista</button><button type="button" class="secondary" (click)="format('`','`')">Código</button></div><textarea id="description" name="description" [(ngModel)]="draft().description" rows="7" maxlength="12000" [disabled]="readonly()||busy()" placeholder="Contexto, criterios de aceptación, notas...">
@@ -28,9 +28,9 @@
 </div>
 <label>Estimación (puntos)<input type="number" name="effort" min="0" max="1000" step="1" [(ngModel)]="draft().effort" [disabled]="readonly()||busy()"></label><label>Responsable<select name="assignee" [(ngModel)]="draft().assignee_id" [disabled]="readonly()||busy()">
 <option [ngValue]="null">Sin asignar</option>@for(m of board().members;track m.id){<option [ngValue]="m.id">{{m.name}}</option>}</select>
-</label>@if(!readonly()){<button type="button" class="subtle" [disabled]="busy()" (click)="draft().assignee_id=userId()">Asignarme a mí</button>}@if(error()){<p class="error" role="alert">{{error()}}</p>}@if(conflict()){<div class="notice" role="alert"><p>Tu borrador se conserva. Copialo antes de cargar la versión actual; deberás revisar y aplicar nuevamente tus cambios.</p><button type="button" class="secondary" (click)="copyDraft()">{{draftCopied()?'Borrador copiado':'Copiar borrador'}}</button> <button type="button" class="secondary" [disabled]="busy()" (click)="reloadConflict.emit()">Descartar borrador y cargar versión actual</button></div>}<div class="drawer-actions ticket-save-actions">@if(editing()&&board().role==='ADMIN'){<button type="button" class="danger-button" [disabled]="busy()" (click)="remove.emit()">Archivar / eliminar</button>}<span class="spacer">
+</label>@if(!readonly()){<button type="button" class="subtle" [disabled]="busy()" (click)="draft().assignee_id=userId()">Asignarme a mí</button>}@if(error()){<p class="error" role="alert">{{error()}}</p>}@if(conflict()){<div class="notice" role="alert"><p>Tu borrador se conserva. Copialo antes de cargar la versión actual; deberás revisar y aplicar nuevamente tus cambios.</p><button type="button" class="secondary" (click)="copyDraft()">{{draftCopied()?'Borrador copiado':'Copiar borrador'}}</button> <button type="button" class="secondary" [disabled]="busy()" (click)="reloadConflict.emit()">Descartar borrador y cargar versión actual</button></div>}<div class="drawer-actions ticket-save-actions">@if(editing()&&!readonly()&&board().role==='ADMIN'){<button type="button" class="danger-button" [disabled]="busy()" (click)="remove.emit()">Archivar / eliminar</button>}<span class="spacer">
 </span>
-<button type="button" class="secondary" (click)="close.emit()">{{readonly()?'Cerrar':'Cancelar'}}</button>@if(!readonly()){<button class="primary" type="submit" [disabled]="busy()||conflict()||!draft().title.trim()">{{busy()?'Guardando…':'Guardar ticket'}}</button>}</div>
+<button type="button" class="secondary" (click)="close.emit()">{{readonly()?'Cerrar':'Cancelar'}}</button>@if(!readonly()){<button class="primary" type="submit" [disabled]="busy()||conflict()||ticketForm.invalid||!draft().title.trim()">{{busy()?'Guardando…':'Guardar ticket'}}</button>}</div>
 </form><div #collaboration>@if(ticketId();as t){<app-ticket-work [board]="board()" [ticketId]="t" [userId]="userId()" [readonly]="readonly()" (changed)="labelsChanged.emit()"/><app-attachments [projectId]="board().project.id" [ticketId]="t" [userId]="userId()" [readonly]="readonly()" [admin]="board().role==='ADMIN'"/><section class="editor-form ticket-label-editor">
 <h3>Etiquetas</h3>
 <div class="ticket-labels">@for(l of board().labels;track l.id){<button type="button" class="secondary label-toggle" [class.selected]="selectedLabels().includes(l.id)" [attr.aria-pressed]="selectedLabels().includes(l.id)" [disabled]="readonly()||labelBusy()" (click)="toggleLabel(l.id)">

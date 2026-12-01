@@ -1,10 +1,11 @@
+import {CdkTrapFocus} from '@angular/cdk/a11y';
 import {Component,inject,input,output,signal,OnInit} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ApiService} from '../../core/api.service';
 interface Invitation {id:string;role:string;expires_at:number;used_at:number|null;revoked_at:number|null;invited_email:string|null;accepted_by:string|null}
 interface RecoveryTicket {id:string;number:number;title:string;archived_at:string|null;deleted_at:string|null}
 export interface AdministrationData {project:{id:string;name:string;description:string;archived_at:string|null};invitations:Invitation[];tickets:RecoveryTicket[];now:number}
-@Component({selector:'app-project-administration',standalone:true,imports:[FormsModule],templateUrl:'./project-administration.component.html',styles:[`.admin-tabs{display:flex;gap:8px;flex-wrap:wrap}.admin-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border)}.admin-row div{min-width:0;overflow-wrap:anywhere}.admin-row small{display:block}.admin-confirm{padding:12px;border:1px solid var(--border);border-radius:8px}.admin-tabs button{flex:1}`]})
+@Component({selector:'app-project-administration',standalone:true,imports:[CdkTrapFocus,FormsModule],templateUrl:'./project-administration.component.html',styles:[`.admin-tabs{display:flex;gap:8px;flex-wrap:wrap}.admin-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border)}.admin-row div{min-width:0;overflow-wrap:anywhere}.admin-row small{display:block}.admin-confirm{padding:12px;border:1px solid var(--border);border-radius:8px}.admin-tabs button{flex:1}`]})
 export class ProjectAdministrationComponent implements OnInit {
  projectId=input.required<string>(); close=output<void>(); changed=output<void>();
  private api=inject(ApiService); data=signal<AdministrationData|null>(null); busy=signal(false); error=signal(''); notice=signal(''); tab=signal('general'); name=''; description=''; email=''; inviteRole:'MEMBER'|'VIEWER'='MEMBER'; link=signal(''); confirmArchive=signal(false);

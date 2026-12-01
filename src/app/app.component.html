@@ -1,5 +1,5 @@
 
-@if(loading()){<main class="center">
+@if(loading()){<main class="center" role="status" aria-live="polite">
 <div class="brand-mark">F</div>
 <p class="muted">Cargando FlowBoard…</p>
 </main>}@else if(!user()){<main class="login">
@@ -10,8 +10,8 @@
 <p>Un espacio para organizar tus proyectos, colaborar y avanzar en equipo.</p>@if(inviteToken){<p class="notice">Tenés una invitación a un proyecto. Iniciá sesión para aceptarla.</p>}@if(error()){<p class="error">{{error()}}</p>}<a class="primary google" [href]="loginUrl">Continuar con Google</a>
 <small class="muted">Acceso seguro · Sin contraseña adicional · v{{version}}</small>@if(error()){<button class="subtle" (click)="init()">Reintentar</button>}</section>
 </main>}@else{
-<div class="shell">@if(navOpen()){<button class="nav-backdrop" aria-label="Cerrar menú" (click)="navOpen.set(false)">
-</button>}<aside class="sidebar" [class.mobile-open]="navOpen()">
+<div class="shell"><a class="skip-link" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">Ir al contenido principal</a>@if(navOpen()){<button class="nav-backdrop" aria-label="Cerrar menú" (click)="navOpen.set(false)">
+</button>}<aside id="project-sidebar" class="sidebar" [class.mobile-open]="navOpen()">
 <div class="brand">
 <div class="brand-mark">F</div>
 <strong>FlowBoard</strong>
@@ -44,16 +44,16 @@
 <small class="muted app-version">v{{version}}</small>
 </div>
 </aside>
-<main class="main">
+<main class="main" id="main-content" #mainContent tabindex="-1">
 <header class="topbar">
-<button class="icon-button mobile-only" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()" aria-label="Abrir menú">☰</button>
+<button class="icon-button mobile-only" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()" aria-controls="project-sidebar" [attr.aria-label]="navOpen()?'Cerrar menú':'Abrir menú'">☰</button>
 <span class="topbar-context">{{myTasksOpen()?'Mis tareas':board()?.project?.name||'Espacio de trabajo'}}</span>
 <span class="spacer">
 </span>
 @if(!myTasksOpen() && canAdmin()){<button class="secondary" (click)="adminOpen.set(true)">Administración</button>}<button class="secondary" (click)="openSearch()" [disabled]="busy()||!!draft()" title="Buscar (Ctrl+K)">Buscar</button><app-notifications (selected)="openNotification($event)"/>
 </header>@if(connectionError()){<div class="error banner" role="alert">{{connectionError()}} <button class="subtle" (click)="refresh()" [disabled]="busy()">Reintentar</button></div>}@if(notice()){<div class="success-toast" role="status">{{notice()}}</div>}@if(error()){<div class="error banner" role="alert">{{error()}} <button class="subtle" (click)="error.set('')">Cerrar</button>
 </div>}@if(myTasksOpen()){<app-my-tasks (open)="openAssigned($event)"/>}@else if(board();as b){<app-board [board]="b" [userId]="user()!.id" [busy]="busy()" (create)="newTicket($event)" (edit)="editTicket($event)" (invite)="openInvite()" (settings)="settingsOpen.set(true)" (refresh)="refresh()" (move)="moveTicket($event)"/>}@else if(boardLoading()){<div class="empty-state">
-<div class="board-skeleton" aria-label="Cargando tablero">
+<div class="board-skeleton" role="status" aria-label="Cargando tablero">
 <span>
 </span>
 <span>
@@ -72,10 +72,10 @@
 @if(adminOpen()){<app-project-administration [projectId]="activeId()" (close)="adminOpen.set(false)" (changed)="adminChanged()"/>}
 @if(settingsOpen()){ @if(board();as b){<app-project-settings [board]="b" [userId]="user()!.id" (close)="settingsOpen.set(false)" (changed)="refresh(true)" (invite)="settingsOpen.set(false);openInvite()"/>}}
 @if(projectDialog()){<app-project-dialog [workspaces]="workspaces()" [busy]="busy()" [error]="dialogError()" (close)="closeDialogs()" (save)="createProject($event)"/>}
-@if(draft();as d){@if(board();as b){<app-ticket-editor [board]="b" [draft]="d" [userId]="user()!.id" [editing]="!!editingId" [ticketId]="editingId" [readonly]="b.role==='VIEWER'" [busy]="busy()" [error]="dialogError()" [conflict]="conflict()" (reloadConflict)="reloadConflict()" (close)="closeDialogs()" (save)="saveTicket($event)" (duplicate)="duplicateTicket()" (remove)="confirmDelete.set(true)" (labelsChanged)="refresh(true)"/>}}
+@if(draft();as d){@if(board();as b){<app-ticket-editor [board]="b" [draft]="d" [userId]="user()!.id" [editing]="!!editingId" [ticketId]="editingId" [readonly]="b.role==='VIEWER'||!!b.project.archived_at" [busy]="busy()" [error]="dialogError()" [conflict]="conflict()" (reloadConflict)="reloadConflict()" (close)="closeDialogs()" (save)="saveTicket($event)" (duplicate)="duplicateTicket()" (remove)="confirmDelete.set(true)" (labelsChanged)="refresh(true)"/>}}
 @if(inviteDialog()){<div class="overlay" (click)="closeDialogs()">
 </div>
-<section class="drawer compact" role="dialog" aria-modal="true" aria-label="Invitar integrante">
+<section class="drawer compact" role="dialog" aria-modal="true" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" aria-label="Invitar integrante">
 <header class="drawer-head">
 <h2>Invitar integrante</h2>
 <button class="icon-button" (click)="closeDialogs()" aria-label="Cerrar">×</button>
@@ -91,14 +91,14 @@
 </label>
 <button class="secondary" (click)="copyInvite()">{{copied()?'Copiado':'Copiar enlace'}}</button>}@if(dialogError()){<p class="error">{{dialogError()}}</p>}</div>
 </section>}
-@if(sessionConfirm()){<div class="overlay confirm-overlay"></div><section class="confirm-box" role="alertdialog" aria-modal="true"><h2>¿Cerrar todas las sesiones?</h2><p>Se cerrará tu sesión en todos los dispositivos, incluido este. Guardá primero cualquier cambio pendiente.</p><div class="drawer-actions"><button class="secondary" (click)="sessionConfirm.set(false)">Cancelar</button><button class="danger-button" [disabled]="busy()" (click)="signOutAll()">Cerrar todas</button></div></section>}
+@if(sessionConfirm()){<div class="overlay confirm-overlay"></div><section class="confirm-box" role="alertdialog" aria-modal="true" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" aria-label="Cerrar todas las sesiones"><h2>¿Cerrar todas las sesiones?</h2><p>Se cerrará tu sesión en todos los dispositivos, incluido este. Guardá primero cualquier cambio pendiente.</p><div class="drawer-actions"><button cdkFocusInitial class="secondary" (click)="sessionConfirm.set(false)">Cancelar</button><button class="danger-button" [disabled]="busy()" (click)="signOutAll()">Cerrar todas</button></div></section>}
 @if(confirmDelete()){<div class="overlay confirm-overlay">
 </div>
-<section class="confirm-box" role="alertdialog" aria-modal="true">
+<section class="confirm-box" role="alertdialog" aria-modal="true" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" aria-label="Enviar a la papelera">
 <h2>¿Enviar a la papelera?</h2>
 <p>Podés restaurarlo desde Administración → Recuperación, o archivarlo para conservarlo fuera del tablero.</p>
 <div class="drawer-actions">
-<button class="secondary" (click)="confirmDelete.set(false)">Cancelar</button>
+<button cdkFocusInitial class="secondary" (click)="confirmDelete.set(false)">Cancelar</button>
 <button class="secondary" [disabled]="busy()" (click)="archiveTicket()">Archivar</button><button class="danger-button" [disabled]="busy()" (click)="deleteTicket()">Enviar a papelera</button>
 </div>
 </section>}

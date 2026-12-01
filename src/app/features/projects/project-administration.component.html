@@ -1,8 +1,8 @@
 <div class="overlay" (click)="!busy() && close.emit()"></div>
-<section class="drawer project-settings" role="dialog" aria-modal="true" aria-label="Administración del proyecto">
+<section class="drawer project-settings" role="dialog" aria-modal="true" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" aria-label="Administración del proyecto">
 <header class="drawer-head"><h2>Administración</h2><button class="icon-button" aria-label="Cerrar" [disabled]="busy()" (click)="close.emit()">×</button></header>
 <div class="editor-form">
-<nav class="admin-tabs" aria-label="Administración"><button class="secondary" [class.selected]="tab()==='general'" (click)="tab.set('general')">General</button><button class="secondary" [class.selected]="tab()==='invitations'" (click)="tab.set('invitations')">Invitaciones</button><button class="secondary" [class.selected]="tab()==='recovery'" (click)="tab.set('recovery')">Recuperación</button></nav>
+<nav class="admin-tabs" aria-label="Administración"><button class="secondary" [class.selected]="tab()==='general'" [attr.aria-pressed]="tab()==='general'" (click)="tab.set('general')">General</button><button class="secondary" [class.selected]="tab()==='invitations'" [attr.aria-pressed]="tab()==='invitations'" (click)="tab.set('invitations')">Invitaciones</button><button class="secondary" [class.selected]="tab()==='recovery'" [attr.aria-pressed]="tab()==='recovery'" (click)="tab.set('recovery')">Recuperación</button></nav>
 @if(error()){<p class="error" role="alert">{{error()}}</p>}@if(notice()){<p role="status">{{notice()}}</p>}
 @if(data();as d){
 @if(tab()==='general'){
