@@ -27,4 +27,11 @@
     "port": 8787,
     "local_protocol": "http",
   },
+  "r2_buckets": [
+    {
+      "binding": "ATTACHMENTS",
+      "bucket_name": "flowboard-attachments",
+      "remote": false,
+    },
+  ],
 }

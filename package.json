@@ -1,6 +1,6 @@
 {
   "name": "flowboard",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -40,5 +40,14 @@
     "@cloudflare/workers-types": "5.20261125.1",
     "typescript": "~5.9.2",
     "wrangler": "4.168.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.0"
+    },
+    "pacote": {
+      "glob": "14.0.6",
+      "minimatch": "11.0.8"
+    }
   }
 }
