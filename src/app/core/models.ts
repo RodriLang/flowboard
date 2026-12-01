@@ -5,7 +5,7 @@ export interface User {id:string;name:string;email:string;avatar:string|null}
 export interface Member extends User {role:Role}
 export interface Workspace {id:string;name:string}
 export interface Project {id:string;name:string;code:string;workspace_id:string;workspace_name:string;role:Role}
-export interface Column {id:string;name:string;color:string;position:number}
+export interface Column {id:string;name:string;color:string;position:number;is_backlog:number}
 export interface TicketDraft {title:string;description:string;type:TicketType;priority:Priority;column_id:string;assignee_id:string|null;due_date:string|null}
 export interface Ticket extends TicketDraft {id:string;number:number;creator_id:string;position:number;created_at:string;updated_at:string}
 export interface Label {id:string;name:string;color:string}
@@ -17,3 +17,5 @@ export interface TicketComment {id:string;body:string;author:string;created_at:s
 export interface Subtask {id:string;title:string;completed:number}
 export interface TicketActivity {id:string;action:string;detail:string;actor:string;created_at:string}
 export interface TicketDetail {comments:TicketComment[];subtasks:Subtask[];activity:TicketActivity[]}
+
+export interface AssignedTicket {id:string;number:number;title:string;type:TicketType;priority:Priority;due_date:string|null;project_id:string;project_name:string;project_code:string;column_name:string;column_color:string;is_backlog:number}
