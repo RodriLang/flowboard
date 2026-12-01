@@ -1,8 +1,11 @@
+import {PlanningData} from '../features/planning/planning.models';
 import {Injectable} from '@angular/core';
 import {AssignedTicket,NotificationPage,Board,Project,Role,TicketDetail,TicketDraft,User,Workspace} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService {
  private async request<T>(path:string,method='GET',body?:unknown):Promise<T>{const r=await fetch('/api'+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const data=await r.json().catch(()=>null);if(!r.ok)throw new Error(data?.error??`Error ${r.status}`);return data as T}
+ planning(p:string){return this.request<PlanningData>(`/projects/${p}/planning`)}
+ updatePlanning(p:string,resource:string,method:string,item?:string,body?:unknown){return this.request(`/projects/${p}/planning/${resource}${item?'/'+item:''}`,method,body)}
  settings(p:string,resource:string,method:string,id?:string,body?:unknown){return this.request(`/projects/${p}/${resource}${id?'/'+id:''}`,method,body)}
  setLabels(p:string,t:string,labels:string[]){return this.request(`/projects/${p}/tickets/${t}/labels`,'PUT',{labels})}
  notifications(){return this.request<NotificationPage>('/notifications')}
