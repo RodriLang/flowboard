@@ -7,4 +7,20 @@ body{font-size:14px}.shell{grid-template-columns:232px minmax(0,1fr);overflow:hi
 @media(max-width:760px){:root{--page-gutter:14px}.shell{grid-template-columns:minmax(0,1fr)}.nav-backdrop{display:block;position:fixed;inset:0;background:#10142380;z-index:8;border-radius:0}.sidebar.mobile-open{box-shadow:8px 0 32px #0003;width:min(88vw,320px);padding-bottom:max(16px,env(safe-area-inset-bottom))}.sidebar-footer .subtle{min-height:44px}.topbar{height:54px}.board-heading{gap:12px;padding-top:18px}.board-heading .toolbar-actions{flex-wrap:wrap}.toolbar-actions .secondary{flex:1}.productivity-tabs{gap:14px}.productivity-tabs .subtle{flex:none;min-height:44px}.filter-primary input{flex:1 1 100%;max-width:none}.filter-primary select{flex:1 1 130px;max-width:none}.filter-advanced select{flex:1 1 125px}.board-toolbar .filters input,.board-toolbar .filters select{font-size:16px}.column{min-width:min(83vw,330px);flex-basis:min(83vw,330px)}.kanban{gap:12px}.ticket-open{padding:14px}.drawer-head{padding:14px}.drawer .editor-form{padding:16px}.ticket-detail-drawer .drawer-head .subtle{max-width:100px}.ticket-save-actions{gap:8px}.ticket-save-actions .primary{flex:1}.ticket-save-actions .spacer{display:none}.list-ticket-open{gap:8px}.success-toast{bottom:max(14px,env(safe-area-inset-bottom));right:14px}.drawer{padding-bottom:env(safe-area-inset-bottom)}}
 @media(max-width:360px){.ticket-detail-drawer .form-grid{grid-template-columns:1fr}.ticket-detail-drawer .drawer-head{flex-wrap:wrap}.ticket-detail-drawer .drawer-head>div{flex-basis:60%}}
 .ticket-section-nav{display:flex;gap:8px;padding:8px 22px;border-bottom:1px solid var(--line);background:var(--surface)}.ticket-detail-drawer #ticket-properties,.ticket-detail-drawer .ticket-label-editor{scroll-margin-top:100px}.ticket-detail-drawer>div:last-child{scroll-margin-top:100px}
+/* Stable toolbar: the grid takes the full available project width. */
+.board-toolbar{grid-template-columns:minmax(0,1fr);justify-content:stretch;justify-items:stretch;min-width:0;container-type:inline-size}
+.board-toolbar .filter-primary{display:grid;grid-template-columns:minmax(0,340px) minmax(0,220px) max-content max-content max-content;grid-template-areas:"search responsible filters clear refresh";justify-content:start;align-items:center;gap:8px;min-width:0}
+.board-toolbar .filter-primary input{grid-area:search;width:100%;min-width:0;max-width:none}
+.board-toolbar .filter-primary select{grid-area:responsible;width:100%;min-width:0;max-width:none}
+.filter-primary .filter-toggle{grid-area:filters;white-space:nowrap}
+.filter-primary .filter-clear{grid-area:clear;white-space:nowrap}
+.filter-primary .filter-clear-hidden,.filter-primary .filter-indicator-hidden{visibility:hidden;pointer-events:none}
+.filter-primary .refresh{grid-area:refresh}
+@container (max-width:740px){
+ .board-toolbar .filter-primary{grid-template-columns:minmax(0,1fr) max-content max-content;grid-template-areas:"search filters refresh" "responsible clear clear";justify-content:stretch}
+ .filter-primary .filter-clear{justify-self:start}
+}
+@container (max-width:320px){
+ .board-toolbar .filter-primary{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"search filters" "responsible responsible" "clear refresh"}
+}
 }

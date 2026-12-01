@@ -1,3 +1,4 @@
+import type {AdministrationData} from '../features/projects/project-administration.component';
 import type {GitHubData} from '../features/github/github.component';
 import {PlanningData} from '../features/planning/planning.models';
 import {Injectable} from '@angular/core';
@@ -5,6 +6,10 @@ import {AssignedTicket,NotificationPage,Board,Project,Role,TicketDetail,TicketDr
 @Injectable({providedIn:'root'})
 export class ApiService {
  private async request<T>(path:string,method='GET',body?:unknown):Promise<T>{const r=await fetch('/api'+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const data=await r.json().catch(()=>null);if(!r.ok)throw new Error(data?.error??`Error ${r.status}`);return data as T}
+ administration(p:string){return this.request<AdministrationData>(`/projects/${p}/administration`)}
+ adminChange(p:string,b:unknown){return this.request(`/projects/${p}/administration`,'PATCH',b)}
+ revokeInvitation(p:string,id:string){return this.request(`/projects/${p}/invitation-management/${id}`,'DELETE')}
+ recovery(p:string,t:string,action:'archive'|'restore'){return this.request(`/projects/${p}/recovery/${t}`,'POST',{action})}
  github(p:string,ticket?:number){return this.request<GitHubData>(`/projects/${p}/github${ticket?'?ticket='+ticket:''}`)}
  githubSetup(p:string,id:string){return this.request<{url:string;secret:string}>(`/projects/${p}/github/${id}`)}
  updateGithub(p:string,method:string,id?:string,b?:unknown){return this.request(`/projects/${p}/github${id?'/'+id:''}`,method,b)}
@@ -30,6 +35,6 @@ export class ApiService {
  addSubtask(p:string,t:string,title:string){return this.request(`/projects/${p}/tickets/${t}/subtasks`,'POST',{title})}
  completeSubtask(p:string,t:string,id:string,completed:boolean){return this.request(`/projects/${p}/tickets/${t}/subtasks/${id}`,'PATCH',{completed})}
  removeSubtask(p:string,t:string,id:string){return this.request(`/projects/${p}/tickets/${t}/subtasks/${id}`,'DELETE')}
- invite(p:string,role:Exclude<Role,'ADMIN'>){return this.request<{url:string;expiresInDays:number}>(`/projects/${p}/invitations`,'POST',{role})}
+ invite(p:string,role:Exclude<Role,'ADMIN'>,email?:string){return this.request<{url:string;expiresInDays:number}>(`/projects/${p}/invitations`,'POST',{role,email})}
  accept(token:string){return this.request<{id:string}>('/invitations/accept','POST',{token})}
 }

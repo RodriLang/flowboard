@@ -28,7 +28,7 @@
 </div>
 <label>Responsable<select name="assignee" [(ngModel)]="draft().assignee_id" [disabled]="readonly()">
 <option [ngValue]="null">Sin asignar</option>@for(m of board().members;track m.id){<option [ngValue]="m.id">{{m.name}}</option>}</select>
-</label>@if(!readonly()){<button type="button" class="subtle" (click)="draft().assignee_id=userId()">Asignarme a mí</button>}@if(error()){<p class="error" role="alert">{{error()}}</p>}<div class="drawer-actions ticket-save-actions">@if(editing()&&board().role==='ADMIN'){<button type="button" class="danger-button" [disabled]="busy()" (click)="remove.emit()">Eliminar</button>}<span class="spacer">
+</label>@if(!readonly()){<button type="button" class="subtle" (click)="draft().assignee_id=userId()">Asignarme a mí</button>}@if(error()){<p class="error" role="alert">{{error()}}</p>}<div class="drawer-actions ticket-save-actions">@if(editing()&&board().role==='ADMIN'){<button type="button" class="danger-button" [disabled]="busy()" (click)="remove.emit()">Archivar / eliminar</button>}<span class="spacer">
 </span>
 <button type="button" class="secondary" (click)="close.emit()">{{readonly()?'Cerrar':'Cancelar'}}</button>@if(!readonly()){<button class="primary" type="submit" [disabled]="busy()||!draft().title.trim()">{{busy()?'Guardando…':'Guardar ticket'}}</button>}</div>
 </form><div #collaboration>@if(ticketId();as t){<section class="editor-form ticket-label-editor">

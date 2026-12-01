@@ -27,7 +27,7 @@
 <span class="project-symbol">{{p.code.slice(0,2)}}</span>
 <span class="project-label">
 <strong>{{p.name}}</strong>
-<small>{{p.workspace_name}}</small>
+<small>{{p.workspace_name}}{{p.archived_at?" · Archivado":""}}</small>
 </span>
 </button>}@empty{<p class="hint">Todavía no hay proyectos.</p>}</nav>
 <div class="sidebar-footer">
@@ -49,7 +49,7 @@
 <span class="topbar-context">{{myTasksOpen()?'Mis tareas':board()?.project?.name||'Espacio de trabajo'}}</span>
 <span class="spacer">
 </span>
-<app-notifications (selected)="openNotification($event)"/>
+@if(!myTasksOpen() && canAdmin()){<button class="secondary" (click)="adminOpen.set(true)">Administración</button>}<app-notifications (selected)="openNotification($event)"/>
 </header>@if(notice()){<div class="success-toast" role="status">{{notice()}}</div>}@if(error()){<div class="error banner" role="alert">{{error()}} <button class="subtle" (click)="error.set('')">Cerrar</button>
 </div>}@if(myTasksOpen()){<app-my-tasks (open)="openAssigned($event)"/>}@else if(board();as b){<app-board [board]="b" [userId]="user()!.id" [busy]="busy()" (create)="newTicket($event)" (edit)="editTicket($event)" (invite)="openInvite()" (settings)="settingsOpen.set(true)" (refresh)="refresh()" (move)="moveTicket($event)"/>}@else if(boardLoading()){<div class="empty-state">
 <div class="board-skeleton" aria-label="Cargando tablero">
@@ -67,6 +67,7 @@
 <button class="primary" (click)="openProject()">+ Crear proyecto</button>
 </div>}</main>
 </div>
+@if(adminOpen()){<app-project-administration [projectId]="activeId()" (close)="adminOpen.set(false)" (changed)="adminChanged()"/>}
 @if(settingsOpen()){ @if(board();as b){<app-project-settings [board]="b" [userId]="user()!.id" (close)="settingsOpen.set(false)" (changed)="refresh(true)" (invite)="settingsOpen.set(false);openInvite()"/>}}
 @if(projectDialog()){<app-project-dialog [workspaces]="workspaces()" [busy]="busy()" [error]="dialogError()" (close)="closeDialogs()" (save)="createProject($event)"/>}
 @if(draft();as d){@if(board();as b){<app-ticket-editor [board]="b" [draft]="d" [userId]="user()!.id" [editing]="!!editingId" [ticketId]="editingId" [readonly]="b.role==='VIEWER'" [busy]="busy()" [error]="dialogError()" (close)="closeDialogs()" (save)="saveTicket($event)" (remove)="confirmDelete.set(true)" (labelsChanged)="refresh(true)"/>}}
@@ -91,11 +92,11 @@
 @if(confirmDelete()){<div class="overlay confirm-overlay">
 </div>
 <section class="confirm-box" role="alertdialog" aria-modal="true">
-<h2>¿Eliminar ticket?</h2>
-<p>Esta acción no se puede deshacer.</p>
+<h2>¿Enviar a la papelera?</h2>
+<p>Podés restaurarlo desde Administración → Recuperación, o archivarlo para conservarlo fuera del tablero.</p>
 <div class="drawer-actions">
 <button class="secondary" (click)="confirmDelete.set(false)">Cancelar</button>
-<button class="danger-button" [disabled]="busy()" (click)="deleteTicket()">Eliminar definitivamente</button>
+<button class="secondary" [disabled]="busy()" (click)="archiveTicket()">Archivar</button><button class="danger-button" [disabled]="busy()" (click)="deleteTicket()">Enviar a papelera</button>
 </div>
 </section>}
 }

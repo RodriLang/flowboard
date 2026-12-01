@@ -9,7 +9,7 @@ export function activity(e:Env,t:string,u:User,action:string,detail='') {
 export async function collaboration(r:Request,e:Env,u:User,p:string,t:string,resource:string,item?:string) {
  const method=r.method;
  await role(e,p,u,method!=='GET');
- if(!await e.DB.prepare('SELECT id FROM tickets WHERE project_id=? AND id=?').bind(p,t).first()) return fail(404,'Ticket no encontrado');
+ if(!await e.DB.prepare('SELECT id FROM tickets WHERE project_id=? AND id=? AND archived_at IS NULL AND deleted_at IS NULL').bind(p,t).first()) return fail(404,'Ticket no encontrado');
  if(method==='GET'&&resource==='detail'&&!item){
   const [comments,subtasks,history]=await Promise.all([
    e.DB.prepare('SELECT c.id,c.body,c.created_at,u.name AS author FROM ticket_comments c JOIN users u ON u.id=c.author_id WHERE c.ticket_id=? ORDER BY c.created_at,c.id').bind(t).all(),

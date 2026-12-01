@@ -5,7 +5,7 @@ import type {User} from './auth';
 export const VISIBLE = `FROM notifications n JOIN tickets t ON t.id=n.ticket_id
  JOIN projects p ON p.id=t.project_id
  JOIN project_members m ON m.project_id=p.id AND m.user_id=n.recipient_id
- JOIN users a ON a.id=n.actor_id WHERE n.recipient_id=?`;
+ JOIN users a ON a.id=n.actor_id WHERE n.recipient_id=? AND t.archived_at IS NULL AND t.deleted_at IS NULL AND p.archived_at IS NULL`;
 export const LIST_SQL = `SELECT n.id,n.kind,n.created_at,n.read_at,a.name AS actor,
  t.id AS ticket_id,t.title,t.number,p.id AS project_id,p.code AS project_code ${VISIBLE}
  ORDER BY n.created_at DESC,n.rowid DESC LIMIT 50`;

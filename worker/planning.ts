@@ -35,7 +35,7 @@ export async function planning(r:Request,e:Env,u:User,p:string,resource?:string,
  }
  if(resource==='tickets'&&item&&m==='PUT'){
   const b=await body(r);
-  if(!await db.prepare('SELECT id FROM tickets WHERE project_id=? AND id=?').bind(p,item).first())return fail(404,'Ticket no encontrado');
+  if(!await db.prepare('SELECT id FROM tickets WHERE project_id=? AND id=? AND archived_at IS NULL AND deleted_at IS NULL').bind(p,item).first())return fail(404,'Ticket no encontrado');
   const epic=b.epicId===null?null:str(b.epicId,100),sprint=b.sprintId===null?null:str(b.sprintId,100);
   const old=await db.prepare('SELECT sprint_id FROM ticket_sprints WHERE project_id=? AND ticket_id=?').bind(p,item).first<{sprint_id:string}>();
   if(epic&&!await db.prepare('SELECT id FROM project_epics WHERE project_id=? AND id=?').bind(p,epic).first())return fail(400,'Épica inválida');
