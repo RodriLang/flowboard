@@ -11,3 +11,5 @@ dist/
 flowboard-backup*.sql
 *.sqlite
 *.sqlite3
+
+wrangler.staging.json

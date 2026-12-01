@@ -8,7 +8,7 @@ export function mediaType(bytes:Uint8Array):string|null {
  if(ascii(0,'RIFF')&&ascii(8,'WEBP'))return 'image/webp';
  if(ascii(0,'GIF87a')||ascii(0,'GIF89a'))return 'image/gif';
  if(ascii(0,'%PDF-'))return 'application/pdf';
- try{const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);if(!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text))return 'text/plain'}catch{}
+ try{const text=new TextDecoder('utf-8',{ fatal: true, ignoreBOM: false }).decode(bytes);if(!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text))return 'text/plain'}catch{}
  return null;
 }
 export function cleanFilename(value:string):string {return value.replace(/[\\/\u0000-\u001f\u007f]/g,'_').trim().slice(0,180)||'archivo';}

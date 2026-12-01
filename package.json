@@ -1,6 +1,6 @@
 {
   "name": "flowboard",
-  "version": "0.12.2",
+  "version": "1.0.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,14 @@
     "check:worker": "tsc -p worker/tsconfig.json --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "prebuild": "node scripts/version.mjs",
-    "prewatch": "node scripts/version.mjs"
+    "prewatch": "node scripts/version.mjs",
+    "validate": "npm run check:worker && npm run build && npm test",
+    "staging:check": "node scripts/staging.mjs check",
+    "staging:db:list": "node scripts/staging.mjs list",
+    "staging:db:apply": "node scripts/staging.mjs migrate",
+    "staging:secret": "node scripts/staging.mjs secret",
+    "staging:deploy": "npm run staging:check && npm run validate && node scripts/staging.mjs deploy",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@angular/cdk": "~20.2.0",

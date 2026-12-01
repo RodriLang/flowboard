@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {validateStaging} from '../scripts/staging.mjs';
+const c=JSON.parse(readFileSync(new URL('../wrangler.staging.example.json',import.meta.url),'utf8'));
+const p={name:'flowboard',d1_databases:[{database_id:'11111111-1111-1111-1111-111111111111',database_name:'flowboard'}],r2_buckets:[{bucket_name:'flowboard-attachments'}],vars:{GOOGLE_CLIENT_ID:'prod.apps.googleusercontent.com'}};
+const valid=()=>{const v=structuredClone(c);v.d1_databases[0].database_id='22222222-2222-2222-2222-222222222222';v.vars.GOOGLE_CLIENT_ID='staging.apps.googleusercontent.com';return v};
+test('staging accepts isolated configuration',()=>assert.doesNotThrow(()=>validateStaging(valid(),p)));
+test('staging refuses placeholders and production D1',()=>{assert.throws(()=>validateStaging(c,p));const v=valid();v.d1_databases[0].database_id=p.d1_databases[0].database_id;assert.throws(()=>validateStaging(v,p))});
+test('staging refuses production R2, OAuth, Worker and custom routes',()=>{for(const mutate of [v=>v.r2_buckets[0].bucket_name='flowboard-attachments',v=>v.vars.GOOGLE_CLIENT_ID=p.vars.GOOGLE_CLIENT_ID,v=>v.name=p.name,v=>v.routes=['example.com/*']]){const v=valid();mutate(v);assert.throws(()=>validateStaging(v,p))}});

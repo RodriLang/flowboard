@@ -1,0 +1,10 @@
+{
+  "name": "flowboard-staging",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "assets": {"directory":"./dist/flowboard/browser","binding":"ASSETS","not_found_handling":"single-page-application","run_worker_first":["/api/*"]},
+  "d1_databases": [{"binding":"DB","database_name":"flowboard-staging","database_id":"REEMPLAZAR_ID_D1_STAGING","migrations_dir":"migrations","remote":false}],
+  "r2_buckets": [{"binding":"ATTACHMENTS","bucket_name":"flowboard-staging-attachments","remote":false}],
+  "vars": {"GOOGLE_CLIENT_ID":"REEMPLAZAR_CLIENT_ID_STAGING"}
+}

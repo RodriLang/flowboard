@@ -17,7 +17,7 @@ export async function readBytes(r:Request,max:number):Promise<Uint8Array<ArrayBu
 export async function body(r:Request):Promise<Record<string,unknown>> {
  if(r.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'Se requiere JSON');
  const raw=await readBytes(r,160000);let v:unknown;
- try{const decoded=new TextDecoder('utf-8',{fatal:true}).decode(raw);if(decoded.length>40000)return fail(413,'Solicitud demasiado grande');v=JSON.parse(decoded)}catch(err){if(err instanceof HttpError)throw err;return fail(400,'JSON inválido')}
+ try{const decoded=new TextDecoder('utf-8',{ fatal: true, ignoreBOM: false }).decode(raw);if(decoded.length>40000)return fail(413,'Solicitud demasiado grande');v=JSON.parse(decoded)}catch(err){if(err instanceof HttpError)throw err;return fail(400,'JSON inválido')}
  if(!v||typeof v!=='object'||Array.isArray(v))return fail(400,'Datos inválidos');return v as Record<string,unknown>;
 }
 export function secureResponse(response:Response,api:boolean):Response {
