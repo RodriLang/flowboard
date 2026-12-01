@@ -1,0 +1,20 @@
+<section class="attachments editor-form" (paste)="paste($event)">
+ <div class="attachment-heading"><h3>Archivos adjuntos</h3><small class="muted">{{files().length}} / 10</small></div>
+ @if(loading()){<small class="muted">Cargando archivos…</small>}
+ @if(!loading()&&!enabled()){<p class="muted">El almacenamiento de adjuntos todavía no está configurado.</p>}
+ @if(enabled()&&!readonly()){
+ <div class="drop-zone" tabindex="0" aria-label="Zona para pegar capturas o soltar archivos" (dragover)="$event.preventDefault()" (drop)="drop($event)">
+  <span class="upload-symbol" aria-hidden="true">↑</span><strong>Arrastrá archivos o pegá una captura</strong><small class="muted">PNG, JPG, WEBP, GIF, PDF o TXT · hasta 5 MiB</small>
+  <label class="secondary file-picker">Seleccionar archivos<input type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,.txt" [disabled]="busy()" (change)="choose($event)"></label>
+ </div>}
+ @if(busy()){<p role="status" class="muted">Procesando archivos…</p>}
+ @if(error()){<p class="error" role="alert">{{error()}}</p><button type="button" class="secondary" (click)="load()">Actualizar lista</button>}
+ @for(a of files();track a.id){
+  <div class="attachment-row"><div class="attachment-info"><strong>{{a.filename}}</strong><small class="muted">{{size(a.size)}} · {{a.uploader}}</small></div>
+   @if(a.status==='READY'&&enabled()){@if(a.media_type.startsWith('image/')){<button type="button" class="subtle" (click)="preview.set(preview()===a.id?null:a.id)">{{preview()===a.id?'Ocultar':'Ver'}}</button>}<a class="secondary" [href]="url(a)">Descargar</a>}
+   @if(canDelete(a)&&enabled()){<button type="button" class="subtle" [disabled]="busy()" (click)="confirm.set(a.id)">{{a.status==='DELETING'?'Reintentar eliminación':'Eliminar'}}</button>}
+  </div>
+  @if(preview()===a.id&&a.status==='READY'){<img class="attachment-preview" [src]="url(a,true)" [alt]="a.filename" loading="lazy">}
+  @if(confirm()===a.id){<div class="attachment-confirm"><small>¿Eliminar definitivamente este archivo?</small><button type="button" class="secondary" (click)="confirm.set(null)">Cancelar</button><button type="button" class="danger-button" [disabled]="busy()" (click)="remove(a)">Eliminar</button></div>}
+ }@empty{@if(!loading()&&enabled()){<small class="muted">Todavía no hay archivos adjuntos.</small>}}
+</section>

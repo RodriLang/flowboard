@@ -1,4 +1,4 @@
-export interface Env {DB:D1Database; ASSETS:Fetcher; GOOGLE_CLIENT_ID:string; GOOGLE_CLIENT_SECRET:string; GITHUB_WEBHOOK_MASTER_SECRET?:string}
+export interface Env {DB:D1Database; ATTACHMENTS?:R2Bucket; ASSETS:Fetcher; GOOGLE_CLIENT_ID:string; GOOGLE_CLIENT_SECRET:string; GITHUB_WEBHOOK_MASTER_SECRET?:string}
 export class HttpError extends Error {constructor(public status:number,message:string){super(message)}}
 export const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export const fail=(status:number,message:string):never=>{throw new HttpError(status,message)};
