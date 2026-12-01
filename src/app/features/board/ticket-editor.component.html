@@ -26,12 +26,12 @@
 <label>Estado<select name="column" [(ngModel)]="draft().column_id" [disabled]="readonly()||busy()">@for(c of board().columns;track c.id){<option [value]="c.id">{{c.name}}</option>}</select>
 </label>
 </div>
-<label>Responsable<select name="assignee" [(ngModel)]="draft().assignee_id" [disabled]="readonly()||busy()">
+<label>Estimación (puntos)<input type="number" name="effort" min="0" max="1000" step="1" [(ngModel)]="draft().effort" [disabled]="readonly()||busy()"></label><label>Responsable<select name="assignee" [(ngModel)]="draft().assignee_id" [disabled]="readonly()||busy()">
 <option [ngValue]="null">Sin asignar</option>@for(m of board().members;track m.id){<option [ngValue]="m.id">{{m.name}}</option>}</select>
 </label>@if(!readonly()){<button type="button" class="subtle" [disabled]="busy()" (click)="draft().assignee_id=userId()">Asignarme a mí</button>}@if(error()){<p class="error" role="alert">{{error()}}</p>}@if(conflict()){<div class="notice" role="alert"><p>Tu borrador se conserva. Copialo antes de cargar la versión actual; deberás revisar y aplicar nuevamente tus cambios.</p><button type="button" class="secondary" (click)="copyDraft()">{{draftCopied()?'Borrador copiado':'Copiar borrador'}}</button> <button type="button" class="secondary" [disabled]="busy()" (click)="reloadConflict.emit()">Descartar borrador y cargar versión actual</button></div>}<div class="drawer-actions ticket-save-actions">@if(editing()&&board().role==='ADMIN'){<button type="button" class="danger-button" [disabled]="busy()" (click)="remove.emit()">Archivar / eliminar</button>}<span class="spacer">
 </span>
 <button type="button" class="secondary" (click)="close.emit()">{{readonly()?'Cerrar':'Cancelar'}}</button>@if(!readonly()){<button class="primary" type="submit" [disabled]="busy()||conflict()||!draft().title.trim()">{{busy()?'Guardando…':'Guardar ticket'}}</button>}</div>
-</form><div #collaboration>@if(ticketId();as t){<app-attachments [projectId]="board().project.id" [ticketId]="t" [userId]="userId()" [readonly]="readonly()" [admin]="board().role==='ADMIN'"/><section class="editor-form ticket-label-editor">
+</form><div #collaboration>@if(ticketId();as t){<app-ticket-work [board]="board()" [ticketId]="t" [userId]="userId()" [readonly]="readonly()" (changed)="labelsChanged.emit()"/><app-attachments [projectId]="board().project.id" [ticketId]="t" [userId]="userId()" [readonly]="readonly()" [admin]="board().role==='ADMIN'"/><section class="editor-form ticket-label-editor">
 <h3>Etiquetas</h3>
 <div class="ticket-labels">@for(l of board().labels;track l.id){<button type="button" class="secondary label-toggle" [class.selected]="selectedLabels().includes(l.id)" [attr.aria-pressed]="selectedLabels().includes(l.id)" [disabled]="readonly()||labelBusy()" (click)="toggleLabel(l.id)">
 <span class="dot" [style.background]="l.color">

@@ -1,0 +1,13 @@
+<section class="editor-form ticket-label-editor">
+ <h3>Dependencias y seguidores</h3>
+ @if(error()){<p class="error" role="alert">{{error()}}</p>}
+ @if(data();as d){
+  <h4>Bloqueado por</h4>
+  @for(dep of d.dependencies;track dep.id){<div class="template-tools"><span>{{board().project.code}}-{{dep.number}} · {{dep.title}} — {{dep.deleted_at?'En papelera':dep.done?'Finalizado':'Pendiente'}}</span>@if(!readonly()){<button class="secondary" type="button" [disabled]="busy()" (click)="change('remove',{blocker:dep.id})">Quitar</button>}</div>}@empty{<small class="muted">Sin dependencias.</small>}
+  @if(!readonly()){<label>Agregar dependencia<select [ngModel]="candidate()" (ngModelChange)="candidate.set($event)"><option value="">Seleccionar ticket</option>@for(t of options();track t.id){<option [value]="t.id">{{board().project.code}}-{{t.number}} · {{t.title}}</option>}</select></label><button class="secondary" type="button" [disabled]="busy()||!candidate()" (click)="change('add',{blocker:candidate()})">Agregar</button>}
+  <h4>Seguidores ({{d.followers.length}})</h4>
+  <small>{{d.followers.length ? 'Reciben avisos de comentarios y cambios de estado.' : 'Todavía no hay seguidores.'}}</small>
+  @for(f of d.followers;track f.id){<span>{{f.name}}</span>}
+  @if(!readonly()){<button class="secondary" type="button" [disabled]="busy()" (click)="change(following()?'unfollow':'follow')">{{following()?'Dejar de seguir':'Seguir ticket'}}</button>}
+ }@else{<small class="muted">Cargando…</small>}
+</section>

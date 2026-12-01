@@ -23,13 +23,13 @@
 </button>
 <div class="nav-title">PROYECTOS <button class="icon-button" title="Nuevo proyecto" aria-label="Nuevo proyecto" (click)="openProject()">+</button>
 </div>
-<nav aria-label="Proyectos">@for(p of projects();track p.id){<button class="project-link" [attr.aria-current]="!myTasksOpen()&&activeId()===p.id?'page':null" [class.active]="!myTasksOpen()&&activeId()===p.id" (click)="select(p.id)">
+<nav aria-label="Proyectos">@for(p of orderedProjects();track p.id){<div class="favorite-project-row"><button class="project-link" [attr.aria-current]="!myTasksOpen()&&activeId()===p.id?'page':null" [class.active]="!myTasksOpen()&&activeId()===p.id" (click)="select(p.id)">
 <span class="project-symbol">{{p.code.slice(0,2)}}</span>
 <span class="project-label">
 <strong>{{p.name}}</strong>
 <small>{{p.workspace_name}}{{p.archived_at?" · Archivado":""}}</small>
 </span>
-</button>}@empty{<p class="hint">Todavía no hay proyectos.</p>}</nav>
+</button><button class="icon-button" [attr.aria-pressed]="favorites().includes(p.id)" [attr.aria-label]="(favorites().includes(p.id)?'Quitar favorito ':'Marcar favorito ')+p.name" (click)="toggleFavorite(p.id)">{{favorites().includes(p.id)?'★':'☆'}}</button></div>}@empty{<p class="hint">Todavía no hay proyectos.</p>}</nav>
 <div class="sidebar-footer">
 <div class="profile">
 <span class="avatar">{{user()!.name.slice(0,2).toUpperCase()}}</span>

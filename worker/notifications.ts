@@ -33,7 +33,7 @@ export const STATUS_SQL = `INSERT INTO notifications(id,recipient_id,actor_id,ti
  SELECT lower(hex(randomblob(16))),m.user_id,?,t.id,'STATUS' FROM tickets t
  JOIN project_members m ON m.project_id=t.project_id
  WHERE t.id=? AND t.project_id=? AND t.column_id<>? AND m.user_id<>?
- AND (m.user_id=t.creator_id OR m.user_id=t.assignee_id)`;
+ AND (m.user_id=t.creator_id OR m.user_id=t.assignee_id OR EXISTS(SELECT 1 FROM ticket_followers f WHERE f.ticket_id=t.id AND f.user_id=m.user_id AND f.project_id=t.project_id))`;
 export function statusChanged(e:Env,p:string,t:string,u:User,column:string){return e.DB.prepare(STATUS_SQL).bind(u.id,t,p,column,u.id)}
 // Mention syntax is @email. Match whole whitespace-delimited tokens, not substrings.
 export function mentionEmails(text:string):string[]{return [...new Set(text.split(/\s+/u).filter(x=>x.startsWith('@')).map(x=>x.slice(1).replace(/[.,;:!?]+$/u,'').toLowerCase()).filter(x=>/^[^@\s]+@[^@\s]+$/u.test(x)))].slice(0,50)}
@@ -41,6 +41,6 @@ export const COMMENT_SQL = `INSERT INTO notifications(id,recipient_id,actor_id,t
  SELECT lower(hex(randomblob(16))),m.user_id,?,t.id,
  CASE WHEN lower(a.email) IN (SELECT value FROM json_each(?)) THEN 'MENTION' ELSE 'COMMENT' END
  FROM tickets t JOIN project_members m ON m.project_id=t.project_id JOIN users a ON a.id=m.user_id
- WHERE t.id=? AND t.project_id=? AND m.user_id<>? AND (m.user_id=t.creator_id OR m.user_id=t.assignee_id
+ WHERE t.id=? AND t.project_id=? AND m.user_id<>? AND (m.user_id=t.creator_id OR m.user_id=t.assignee_id OR EXISTS(SELECT 1 FROM ticket_followers f WHERE f.ticket_id=t.id AND f.user_id=m.user_id AND f.project_id=t.project_id)
  OR lower(a.email) IN (SELECT value FROM json_each(?)))`;
 export function commented(e:Env,p:string,t:string,u:User,text:string){const emails=JSON.stringify(mentionEmails(text));return e.DB.prepare(COMMENT_SQL).bind(u.id,emails,t,p,u.id,emails)}

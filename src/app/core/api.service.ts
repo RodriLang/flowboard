@@ -7,6 +7,9 @@ export class ApiError extends Error {constructor(public status:number,message:st
 @Injectable({providedIn:'root'})
 export class ApiService {
  private async request<T>(path:string,method='GET',body?:unknown):Promise<T>{let r:Response;try{r=await fetch('/api'+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});}catch{throw new ApiError(0,'No se pudo conectar. Revisá tu conexión e intentá nuevamente.')}const data=await r.json().catch(()=>null);if(!r.ok)throw new ApiError(r.status,r.status===401?'Tu sesión venció. Copiá los cambios pendientes antes de volver a ingresar.':data?.error??`Error ${r.status}`);return data as T}
+ work(p:string,t:string){return this.request<{dependencies:{id:string;number:number;title:string;done:number;deleted_at:string|null;archived_at:string|null}[];followers:{id:string;name:string}[]}>(`/projects/${p}/work/${t}`)}
+ changeWork(p:string,t:string,b:unknown){return this.request(`/projects/${p}/work/${t}`,'POST',b)}
+ bulk(p:string,b:unknown){return this.request(`/projects/${p}/work`,'POST',b)}
  search(q:string){return this.request<{tickets:AssignedTicket[];truncated:boolean}>('/search?q='+encodeURIComponent(q))}
  templates(p:string){return this.request<{templates:{type:TicketDraft['type'];description:string}[]}>(`/projects/${p}/templates`)}
  saveTemplate(p:string,type:TicketDraft['type'],description:string){return this.request(`/projects/${p}/templates`,'PUT',{type,description})}

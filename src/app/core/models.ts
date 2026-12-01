@@ -6,8 +6,8 @@ export interface Member extends User {role:Role}
 export interface Workspace {id:string;name:string}
 export interface Project {id:string;name:string;code:string;workspace_id:string;workspace_name:string;role:Role;archived_at?:string|null}
 export interface Column {id:string;name:string;color:string;position:number;is_backlog:number}
-export interface TicketDraft {title:string;description:string;type:TicketType;priority:Priority;column_id:string;assignee_id:string|null;due_date:string|null}
-export interface Ticket extends TicketDraft {revision:number;id:string;number:number;creator_id:string;position:number;created_at:string;updated_at:string}
+export interface TicketDraft {effort?:number|null;title:string;description:string;type:TicketType;priority:Priority;column_id:string;assignee_id:string|null;due_date:string|null}
+export interface Ticket extends TicketDraft {blocked?:number;revision:number;id:string;number:number;creator_id:string;position:number;created_at:string;updated_at:string}
 export interface Label {id:string;name:string;color:string}
 export interface Board {labels:Label[];assignments:{ticket_id:string;label_id:string}[];project:Pick<Project,'id'|'name'|'code'|'archived_at'>&{description?:string};role:Role;columns:Column[];tickets:Ticket[];members:Member[]}
 export const TYPES:Record<TicketType,string>={STORY:'Historia',TASK:'Tarea',BUG:'Bug',IMPROVEMENT:'Mejora'};

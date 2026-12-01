@@ -53,7 +53,7 @@
 <span class="type" [attr.data-type]="t.type">{{typeLabels[t.type]}}</span>
 <span class="ticket-code">{{board().project.code}}-{{t.number}}</span>
 </div>
-<h4>{{t.title}}</h4>
+<h4>{{t.title}}</h4>@if(t.blocked){<small class="blocked-ticket">Bloqueado</small>}@if(t.effort!=null){<small class="muted">{{t.effort}} pts</small>}
 <div class="ticket-labels">@for(l of labelsFor(t.id);track l.id){<span class="label-chip">
 <span class="dot" [style.background]="l.color">
 </span>{{l.name}}</span>}</div>
@@ -80,10 +80,10 @@
 </select>
 </label>
 </div>
-<div class="list-table">@for(t of visibleRows();track t.id){<article class="list-ticket">
+<app-bulk [board]="board()" [rows]="visibleRows()" (changed)="refresh.emit()"/><div class="list-table">@for(t of visibleRows();track t.id){<article class="list-ticket">
 <button class="list-ticket-open" (click)="edit.emit(t)">
 <span class="ticket-code">{{board().project.code}}-{{t.number}}</span>
-<strong>{{t.title}}</strong>
+<strong>{{t.title}} @if(t.blocked){<small class="blocked-ticket">Bloqueado</small>}</strong>
 <span class="type" [attr.data-type]="t.type">{{typeLabels[t.type]}}</span>
 <span class="priority" [attr.data-priority]="t.priority">{{priorityLabels[t.priority]}}</span>
 <span class="muted">{{columnName(t.column_id)}}</span>

@@ -1,9 +1,10 @@
+import {BulkComponent} from '../work-management/bulk.component';
 import {GitHubComponent} from '../github/github.component';
 import {PlanningComponent} from '../planning/planning.component';
 import {Component,computed,input,output,signal} from '@angular/core';
 import {CdkDrag,CdkDropList,CdkDropListGroup,CdkDragDrop} from '@angular/cdk/drag-drop';
 import {Board,Ticket,TYPES,PRIORITIES,TicketType,Priority} from '../../core/models';
-@Component({selector:'app-board',standalone:true,imports:[CdkDrag,CdkDropList,CdkDropListGroup,PlanningComponent,GitHubComponent],templateUrl:'./board.component.html'})
+@Component({selector:'app-board',standalone:true,imports:[BulkComponent,CdkDrag,CdkDropList,CdkDropListGroup,PlanningComponent,GitHubComponent],templateUrl:'./board.component.html'})
 export class BoardComponent {
  preferenceNotice=signal('');
  private preferenceKey(){return 'fb-filters:'+this.userId()+':'+this.board().project.id}
