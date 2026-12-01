@@ -1,17 +1,19 @@
 {
   "name": "flowboard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "ng build",
-    "dev": "npm run build && wrangler dev",
+    "dev": "npm run build && wrangler dev --local --port 8787",
     "watch": "ng build --watch --configuration development",
     "deploy": "npm run build && wrangler deploy",
     "db:local": "wrangler d1 migrations apply flowboard --local",
     "db:remote": "wrangler d1 migrations apply flowboard --remote",
     "check:worker": "tsc -p worker/tsconfig.json --noEmit",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "prebuild": "node scripts/version.mjs",
+    "prewatch": "node scripts/version.mjs"
   },
   "dependencies": {
     "@angular/core": "~20.3.0",
@@ -31,13 +33,5 @@
     "typescript": "~5.9.2",
     "wrangler": "4.168.0",
     "@cloudflare/workers-types": "5.20261125.1"
-  },
-  "allowScripts": {
-    "@parcel/watcher@2.6.0": true,
-    "esbuild@0.28.1": true,
-    "esbuild@0.28.2": true,
-    "lmdb@3.4.2": true,
-    "msgpackr-extract@3.0.7": true,
-    "workerd@1.20261123.1": true
   }
 }

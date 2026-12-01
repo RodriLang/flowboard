@@ -1,5 +1,5 @@
 import {Injectable} from '@angular/core';
-import {Board,Project,Role,TicketDraft,User,Workspace} from './models';
+import {Board,Project,Role,TicketDetail,TicketDraft,User,Workspace} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService {
  private async request<T>(path:string,method='GET',body?:unknown):Promise<T>{const r=await fetch('/api'+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const data=await r.json().catch(()=>null);if(!r.ok)throw new Error(data?.error??`Error ${r.status}`);return data as T}
@@ -13,6 +13,11 @@ export class ApiService {
  update(p:string,t:string,b:TicketDraft){return this.request(`/projects/${p}/tickets/${t}`,'PATCH',b)}
  move(p:string,t:string,column_id:string,before_id:string|null){return this.request(`/projects/${p}/tickets/${t}/move`,'POST',{column_id,before_id})}
  remove(p:string,t:string){return this.request(`/projects/${p}/tickets/${t}`,'DELETE')}
+ detail(p:string,t:string){return this.request<TicketDetail>(`/projects/${p}/tickets/${t}/detail`)}
+ comment(p:string,t:string,body:string){return this.request(`/projects/${p}/tickets/${t}/comments`,'POST',{body})}
+ addSubtask(p:string,t:string,title:string){return this.request(`/projects/${p}/tickets/${t}/subtasks`,'POST',{title})}
+ completeSubtask(p:string,t:string,id:string,completed:boolean){return this.request(`/projects/${p}/tickets/${t}/subtasks/${id}`,'PATCH',{completed})}
+ removeSubtask(p:string,t:string,id:string){return this.request(`/projects/${p}/tickets/${t}/subtasks/${id}`,'DELETE')}
  invite(p:string,role:Exclude<Role,'ADMIN'>){return this.request<{url:string;expiresInDays:number}>(`/projects/${p}/invitations`,'POST',{role})}
  accept(token:string){return this.request<{id:string}>('/invitations/accept','POST',{token})}
 }

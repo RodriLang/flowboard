@@ -1,0 +1,14 @@
+<section class="collaboration">
+ @if(error()){<p class="error" role="alert">{{error()}} <button type="button" class="subtle" (click)="load()">Reintentar</button></p>}
+ @if(data(); as d){
+ <div class="section-title"><h3>Subtareas</h3><span class="muted">{{completed()}} de {{d.subtasks.length}}</span></div>
+ @if(d.subtasks.length){<progress [value]="completed()" [max]="d.subtasks.length" aria-label="Progreso de subtareas"></progress>}
+ @for(s of d.subtasks;track s.id){<div class="subtask"><label><input type="checkbox" [checked]="!!s.completed" [disabled]="readonly()||busy()" (change)="toggle(s)"><span [class.done]="s.completed">{{s.title}}</span></label>@if(!readonly()){<button type="button" class="icon-button" [disabled]="busy()" [attr.aria-label]="'Eliminar subtarea '+s.title" (click)="remove(s)">×</button>}</div>}@empty{<p class="muted">Todavía no hay subtareas.</p>}
+ @if(!readonly()){<form class="inline-form" (ngSubmit)="addSubtask()"><input name="subtask" aria-label="Nueva subtarea" placeholder="Agregar subtarea…" maxlength="180" [ngModel]="title()" (ngModelChange)="title.set($event)"><button class="secondary" [disabled]="busy()||!title().trim()">Agregar</button></form>}
+ <div class="tabs"><button type="button" [class.active]="tab()==='comments'" (click)="tab.set('comments')">Comentarios ({{d.comments.length}})</button><button type="button" [class.active]="tab()==='activity'" (click)="tab.set('activity')">Actividad</button></div>
+ @if(tab()==='comments'){
+ @for(c of d.comments;track c.id){<article class="entry"><div><strong>{{c.author}}</strong><small class="muted">{{date(c.created_at)}}</small></div><p>{{c.body}}</p></article>}@empty{<p class="muted">Todavía no hay comentarios.</p>}
+ @if(!readonly()){<form (ngSubmit)="addComment()" class="comment-form"><textarea name="comment" aria-label="Comentario" placeholder="Escribí un comentario…" rows="3" maxlength="4000" [ngModel]="comment()" (ngModelChange)="comment.set($event)"></textarea><button class="primary" [disabled]="busy()||!comment().trim()">Comentar</button></form>}
+ }@else{@for(a of d.activity;track a.id){<article class="entry"><div><strong>{{a.actor}}</strong><small class="muted">{{date(a.created_at)}}</small></div><p>{{a.detail}}</p></article>}@empty{<p class="muted">No hay actividad registrada todavía.</p>}}
+ }@else if(loading()){<div class="skeleton-line"></div><div class="skeleton-line"></div>}
+</section>
