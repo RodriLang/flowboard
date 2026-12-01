@@ -1,2 +1,2 @@
 // Generated from package.json. Do not edit.
-export const APP_VERSION = "0.7.0";
+export const APP_VERSION = "0.8.0";
