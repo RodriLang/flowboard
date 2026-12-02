@@ -7,9 +7,9 @@
 <div class="brand-mark">F</div>
 <div class="eyebrow">TU TRABAJO, EN ORDEN</div>
 <h1>FlowBoard</h1>
-<p>Un espacio para organizar tus proyectos, colaborar y avanzar en equipo.</p>@if(inviteToken){<p class="notice">Tenés una invitación a un proyecto. Iniciá sesión para aceptarla.</p>}@if(error()){<p class="error">{{error()}}</p>}<a class="primary google" [href]="loginUrl">Continuar con Google</a>
+<p>Un espacio para organizar tus proyectos, colaborar y avanzar en equipo.</p>@if(inviteToken){<p class="notice">Tenés una invitación a un proyecto. Iniciá sesión para aceptarla.</p>}@if(inviteError()){<p class="error" role="alert">{{inviteError()}}</p>}@if(error()){<p class="error">{{error()}}</p>}<a class="primary google" [href]="loginUrl">{{inviteError()?"Cambiar cuenta de Google":"Continuar con Google"}}</a>@if(inviteError()){<button class="secondary" (click)="continueWithoutInvite()">Continuar sin invitación</button>}
 <small class="muted">Acceso seguro · Sin contraseña adicional · v{{version}}</small>@if(error()){<button class="subtle" (click)="init()">Reintentar</button>}</section>
-</main>}@else{
+</main>}@else if(inviteError()){<main class="login"><section class="login-card"><div class="brand-mark">F</div><h1>No se pudo aceptar la invitación</h1><p class="error" role="alert">{{inviteError()}}</p><p>Sesión actual: {{user()!.email}}</p><a class="primary google" [href]="loginUrl">Cambiar cuenta de Google</a><button class="secondary" (click)="continueWithoutInvite()">Continuar sin aceptar la invitación</button></section></main>}@else{
 <div class="shell"><a class="skip-link" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">Ir al contenido principal</a>@if(navOpen()){<button class="nav-backdrop" aria-label="Cerrar menú" (click)="navOpen.set(false)">
 </button>}<aside id="project-sidebar" class="sidebar" [class.mobile-open]="navOpen()">
 <div class="brand">
@@ -81,7 +81,7 @@
 <button class="icon-button" (click)="closeDialogs()" aria-label="Cerrar">×</button>
 </header>
 <div class="editor-form">
-<p class="muted">Compartí un enlace de un solo uso. Vence en 7 días.</p>
+<p class="muted">Compartí un enlace de un solo uso. Vence en 7 días.</p><label>Correo del integrante (opcional)<input type="email" [value]="inviteEmail()" (input)="inviteEmail.set($any($event.target).value)" placeholder="usuario@ejemplo.com"></label><p class="muted">{{inviteEmail().trim()?"Invitación restringida a ese correo.":"Invitación abierta: cualquier cuenta puede utilizarla una sola vez."}}</p>
 <label>Permiso<select [value]="inviteRole()" (change)="inviteRole.set($any($event.target).value)">
 <option value="MEMBER">Integrante</option>
 <option value="VIEWER">Lector</option>
