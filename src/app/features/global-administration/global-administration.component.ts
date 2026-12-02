@@ -7,6 +7,10 @@ export interface GlobalAdminData {items:AdminItem[];hasMore:boolean;settings:{wo
 @Component({selector:'app-global-administration',standalone:true,imports:[CdkTrapFocus],templateUrl:'./global-administration.component.html',styleUrl:'./global-administration.component.scss'})
 export class GlobalAdministrationComponent implements OnInit {
  private api=inject(ApiService);close=output<void>();data=signal<GlobalAdminData|null>(null);section=signal<Section>('users');offset=signal(0);loading=signal(false);saving=signal(false);error=signal('');pending=signal<{action:string;userId?:string;value?:string;projectLimit?:number;globalLimit?:number;label:string}|null>(null);private sequence=0;
+ health=signal<{api:boolean;d1:boolean;r2:boolean|null}|null>(null);healthBusy=signal(false);healthError=signal('');
+ async checkHealth(){if(this.healthBusy())return;this.healthBusy.set(true);this.healthError.set('');this.health.set(null);try{this.health.set(await this.api.systemHealth())}catch(e){this.healthError.set(e instanceof Error?e.message:'No se pudo consultar el estado')}finally{this.healthBusy.set(false)}}
+ diagnostic=signal<{items:{key:string;status:string}[];next:string|null;direction:string}|null>(null);diagnosticBusy=signal(false);diagnosticError=signal('');
+ async scan(direction:'r2'|'d1',cursor=''){if(this.diagnosticBusy())return;this.diagnosticBusy.set(true);this.diagnosticError.set('');this.diagnostic.set(null);try{this.diagnostic.set(await this.api.storageDiagnostics(direction,cursor))}catch(e){this.diagnosticError.set(e instanceof Error?e.message:'No se pudo analizar')}finally{this.diagnosticBusy.set(false)}}
  ngOnInit(){void this.load()}
  select(section:Section){this.section.set(section);this.offset.set(0);this.data.set(null);this.pending.set(null);void this.load()}
  page(delta:number){this.offset.update(v=>Math.max(0,v+delta));void this.load()}

@@ -1,9 +1,13 @@
+import {storageDiagnostics} from './storage-diagnostics';
+import {rateLimit} from './rate-limit';
 import {Env,body,choice,fail,id,json,str} from './http';
 import type {User} from './auth';
 export const GLOBAL_ADMIN_ALLOWED = `EXISTS(SELECT 1 FROM users WHERE id=? AND global_role='SUPER_ADMIN' AND disabled_at IS NULL)`;
 export const ADMIN_TARGET_ALLOWED = `EXISTS(SELECT 1 FROM users WHERE id=? AND global_role='USER')`;
 export async function globalAdministration(r:Request,e:Env,u:User){
  if(!await e.DB.prepare(`SELECT 1 WHERE ${GLOBAL_ADMIN_ALLOWED}`).bind(u.id).first())return fail(403,'No tenés permisos de administración global');
+ if(new URL(r.url).pathname.endsWith('/storage-diagnostics')){if(r.method!=='GET')return fail(405,'Método no permitido');const limited=await rateLimit(e,'diagnostics',u.id,10);return limited??await storageDiagnostics(r,e);}
+ if(new URL(r.url).pathname.endsWith('/health')){if(r.method!=='GET')return fail(405,'Método no permitido');const limited=await rateLimit(e,'diagnostics',u.id,10);if(limited)return limited;const [d1,r2]=await Promise.all([e.DB.prepare('SELECT 1 FROM global_settings WHERE id=1').first().then(v=>!!v,()=>false),e.ATTACHMENTS?e.ATTACHMENTS.list({limit:1}).then(()=>true,()=>false):Promise.resolve(null)]);return json({api:true,d1,r2});}
  if(r.method==='GET'){
   const q=new URL(r.url).searchParams,section=q.get('section')??'users',offset=Number(q.get('offset')??0);
   if(!Number.isSafeInteger(offset)||offset<0||offset>1000000)return fail(400,'Página inválida');

@@ -8,6 +8,8 @@ export class ApiError extends Error {constructor(public status:number,message:st
 export class ApiService {
  private async request<T>(path:string,method='GET',body?:unknown):Promise<T>{let r:Response;try{r=await fetch('/api'+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});}catch{throw new ApiError(0,'No se pudo conectar. Revisá tu conexión e intentá nuevamente.')}const data=await r.json().catch(()=>null);if(!r.ok)throw new ApiError(r.status,r.status===401?'Tu sesión venció. Copiá los cambios pendientes antes de volver a ingresar.':data?.error??`Error ${r.status}`);return data as T}
  globalAdmin(section:string,offset:number){return this.request<import('../features/global-administration/global-administration.component').GlobalAdminData>(`/global-administration?section=${encodeURIComponent(section)}&offset=${offset}`)}
+ systemHealth(){return this.request<{api:boolean;d1:boolean;r2:boolean|null}>('/global-administration/health')}
+ storageDiagnostics(direction:'r2'|'d1',cursor:string){return this.request<{items:{key:string;status:string}[];next:string|null;direction:string}>(`/global-administration/storage-diagnostics?direction=${direction}&cursor=${encodeURIComponent(cursor)}`)}
  globalAdminChange(b:unknown){return this.request('/global-administration','POST',b)}
  work(p:string,t:string){return this.request<{dependencies:{id:string;number:number;title:string;done:number;deleted_at:string|null;archived_at:string|null}[];followers:{id:string;name:string}[]}>(`/projects/${p}/work/${t}`)}
  changeWork(p:string,t:string,b:unknown){return this.request(`/projects/${p}/work/${t}`,'POST',b)}
