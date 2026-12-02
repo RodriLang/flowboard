@@ -1,3 +1,4 @@
+import {guardedAdminBatch} from './concurrency';
 import {guardedBatch,ACTIVE_TICKET} from './concurrency';
 import {Env,body,str,choice,fail,id,json} from './http';
 import {User} from './auth';
@@ -14,6 +15,7 @@ function date(value:unknown):string {
 }
 export async function planning(r:Request,e:Env,u:User,p:string,resource?:string,item?:string){
  const db=e.DB,m=r.method;
+ const run=async(statement:D1PreparedStatement,condition='1',args:(string|number|null)[]=[]) => (await guardedAdminBatch(e,p,u,false,condition,args,[statement]))[1];
  await role(e,p,u,m!=='GET',m!=='GET'&&resource!=='tickets');
  if(!resource&&m==='GET'){
   const [epics,sprints,epicLinks,sprintLinks,completion]=await Promise.all([
@@ -27,9 +29,9 @@ export async function planning(r:Request,e:Env,u:User,p:string,resource?:string,
  }
  if(resource==='completion'&&!item&&m==='PUT'){
   const b=await body(r),c=b.columnId===null?null:str(b.columnId,100);
-  if(c===null)await db.prepare('DELETE FROM project_completion WHERE project_id=?').bind(p).run();
+  if(c===null)await run(db.prepare('DELETE FROM project_completion WHERE project_id=?').bind(p));
   else {
-   const result=await db.prepare(`INSERT INTO project_completion(project_id,column_id) SELECT project_id,id FROM board_columns WHERE project_id=? AND id=? AND is_backlog=0 ON CONFLICT(project_id) DO UPDATE SET column_id=excluded.column_id`).bind(p,c).run();
+   const result=await run(db.prepare(`INSERT INTO project_completion(project_id,column_id) SELECT project_id,id FROM board_columns WHERE project_id=? AND id=? AND is_backlog=0 ON CONFLICT(project_id) DO UPDATE SET column_id=excluded.column_id`).bind(p,c));
    if(!result.meta.changes)return fail(400,'Seleccioná una columna de trabajo válida');
   }
   return json({ok:true});
@@ -54,14 +56,14 @@ export async function planning(r:Request,e:Env,u:User,p:string,resource?:string,
  if(resource==='epics'||resource==='sprints'){
   const epic=resource==='epics',table=epic?'project_epics':'project_sprints',link=epic?'ticket_epics':'ticket_sprints',fk=epic?'epic_id':'sprint_id';
   if(m==='DELETE'&&item){
-   const result=await db.prepare(`DELETE FROM ${table} WHERE project_id=? AND id=? ${epic?'':"AND status='PLANNED'"} AND NOT EXISTS(SELECT 1 FROM ${link} WHERE project_id=? AND ${fk}=?)`).bind(p,item,p,item).run();
+   const result=await run(db.prepare(`DELETE FROM ${table} WHERE project_id=? AND id=? ${epic?'':"AND status='PLANNED'"} AND NOT EXISTS(SELECT 1 FROM ${link} WHERE project_id=? AND ${fk}=?)`).bind(p,item,p,item));
    if(!result.meta.changes)return fail(409,'Solo se pueden eliminar grupos vacíos; los sprints deben estar planificados');return json({ok:true});
   }
   if((m==='POST'&&!item)||(m==='PATCH'&&item)){
    const b=await body(r),name=str(b.name,100),description=str(b.description??'',5000,0);
    if(epic){
-    if(item){const result=await db.prepare('UPDATE project_epics SET name=?,description=? WHERE project_id=? AND id=?').bind(name,description,p,item).run();if(!result.meta.changes)return fail(404,'Épica no encontrada');}
-    else await db.prepare('INSERT INTO project_epics(id,project_id,name,description) VALUES(?,?,?,?)').bind(id(),p,name,description).run();
+    if(item){const result=await run(db.prepare('UPDATE project_epics SET name=?,description=? WHERE project_id=? AND id=?').bind(name,description,p,item));if(!result.meta.changes)return fail(404,'Épica no encontrada');}
+    else await run(db.prepare('INSERT INTO project_epics(id,project_id,name,description) VALUES(?,?,?,?)').bind(id(),p,name,description));
    }else{
     const start=date(b.start_date),end=date(b.end_date),status=choice(b.status,['PLANNED','ACTIVE','CLOSED'] as const);
     if(end<start)return fail(400,'La fecha de fin debe ser posterior o igual a la de inicio');
@@ -71,8 +73,8 @@ export async function planning(r:Request,e:Env,u:User,p:string,resource?:string,
      const allowed:Record<SprintStatus,SprintStatus[]>={PLANNED:['PLANNED','ACTIVE'],ACTIVE:['ACTIVE','CLOSED'],CLOSED:['CLOSED']};
      if(!allowed[previous.status].includes(status))return fail(409,'Transición de sprint inválida');
      if(status==='ACTIVE'&&await db.prepare("SELECT id FROM project_sprints WHERE project_id=? AND status='ACTIVE' AND id<>?").bind(p,item).first())return fail(409,'Ya existe un sprint activo');
-     const result=await db.prepare('UPDATE project_sprints SET name=?,description=?,start_date=?,end_date=?,status=? WHERE project_id=? AND id=? AND status=?').bind(name,description,start,end,status,p,item,previous.status).run();if(!result.meta.changes)return fail(409,'El sprint cambió; actualizá la pantalla');
-    }else await db.prepare('INSERT INTO project_sprints(id,project_id,name,description,start_date,end_date) VALUES(?,?,?,?,?,?)').bind(id(),p,name,description,start,end).run();
+     const result=await run(db.prepare('UPDATE project_sprints SET name=?,description=?,start_date=?,end_date=?,status=? WHERE project_id=? AND id=? AND status=?').bind(name,description,start,end,status,p,item,previous.status),"(?<>'ACTIVE' OR NOT EXISTS(SELECT 1 FROM project_sprints WHERE project_id=? AND status='ACTIVE' AND id<>?))",[status,p,item]);if(!result.meta.changes)return fail(409,'El sprint cambió; actualizá la pantalla');
+    }else await run(db.prepare('INSERT INTO project_sprints(id,project_id,name,description,start_date,end_date) VALUES(?,?,?,?,?,?)').bind(id(),p,name,description,start,end));
    }
    return json({ok:true},item?200:201);
   }
