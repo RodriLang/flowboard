@@ -1,7 +1,7 @@
 export type Role='ADMIN'|'MEMBER'|'VIEWER';
 export type TicketType='STORY'|'TASK'|'BUG'|'IMPROVEMENT';
 export type Priority='LOW'|'MEDIUM'|'HIGH'|'URGENT';
-export interface User {id:string;name:string;email:string;avatar:string|null}
+export interface User {id:string;name:string;email:string;avatar:string|null;global_role?:'USER'|'SUPER_ADMIN';can_create_workspace?:number}
 export interface Member extends User {role:Role}
 export interface Workspace {id:string;name:string}
 export interface Project {id:string;name:string;code:string;workspace_id:string;workspace_name:string;role:Role;archived_at?:string|null}

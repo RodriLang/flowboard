@@ -21,7 +21,8 @@
 <span class="project-symbol">✓</span>
 <strong>Mis tareas</strong>
 </button>
-<div class="nav-title">PROYECTOS <button class="icon-button" title="Nuevo proyecto" aria-label="Nuevo proyecto" (click)="openProject()">+</button>
+@if(user()?.global_role==='SUPER_ADMIN'){<button class="project-link" (click)="openGlobalAdmin()"><span class="project-symbol">⚙</span><strong>Administración general</strong></button>}
+<div class="nav-title">PROYECTOS <button [disabled]="!canCreateProject()" class="icon-button" title="Nuevo proyecto" aria-label="Nuevo proyecto" (click)="openProject()">+</button>
 </div>
 <nav aria-label="Proyectos">@for(p of orderedProjects();track p.id){<div class="favorite-project-row"><button class="project-link" [attr.aria-current]="!myTasksOpen()&&activeId()===p.id?'page':null" [class.active]="!myTasksOpen()&&activeId()===p.id" (click)="select(p.id)">
 <span class="project-symbol">{{p.code.slice(0,2)}}</span>
@@ -65,13 +66,14 @@
 <div class="brand-mark">▥</div>
 <h1>Todo empieza con un proyecto</h1>
 <p class="muted">Creá tu primer tablero e invitá a tu equipo.</p>
-<button class="primary" (click)="openProject()">+ Crear proyecto</button>
+@if(canCreateProject()){<button class="primary" (click)="openProject()">+ Crear proyecto</button>}@else{<p class="muted">Solicitá una invitación a un proyecto.</p>}
 </div>}</main>
 </div>
+@if(globalAdminOpen()){<app-global-administration (close)="globalAdminOpen.set(false)"/>}
 @if(searchOpen()){<app-global-search (close)="searchOpen.set(false)" (selected)="selectSearch($event)"/>}
 @if(adminOpen()){<app-project-administration [projectId]="activeId()" (close)="adminOpen.set(false)" (changed)="adminChanged()"/>}
 @if(settingsOpen()){ @if(board();as b){<app-project-settings [board]="b" [userId]="user()!.id" (close)="settingsOpen.set(false)" (changed)="refresh(true)" (invite)="settingsOpen.set(false);openInvite()"/>}}
-@if(projectDialog()){<app-project-dialog [workspaces]="workspaces()" [busy]="busy()" [error]="dialogError()" (close)="closeDialogs()" (save)="createProject($event)"/>}
+@if(projectDialog()){<app-project-dialog [allowWorkspace]="canCreateWorkspace()" [workspaces]="workspaces()" [busy]="busy()" [error]="dialogError()" (close)="closeDialogs()" (save)="createProject($event)"/>}
 @if(draft();as d){@if(board();as b){<app-ticket-editor [board]="b" [draft]="d" [userId]="user()!.id" [editing]="!!editingId" [ticketId]="editingId" [readonly]="b.role==='VIEWER'||!!b.project.archived_at" [busy]="busy()" [error]="dialogError()" [conflict]="conflict()" (reloadConflict)="reloadConflict()" (close)="closeDialogs()" (save)="saveTicket($event)" (duplicate)="duplicateTicket()" (remove)="confirmDelete.set(true)" (labelsChanged)="refresh(true)"/>}}
 @if(inviteDialog()){<div class="overlay" (click)="closeDialogs()">
 </div>

@@ -8,6 +8,11 @@
   "secrets": {
     "required": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
   },
+  "vars": {
+    "SUPER_ADMIN_EMAILS": "",
+    "REGISTRATION_MODE": "OPEN",
+    "REGISTRATION_ALLOWED_EMAILS": "",
+  },
   "assets": {
     "directory": "./dist/flowboard/browser",
     "binding": "ASSETS",

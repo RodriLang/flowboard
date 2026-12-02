@@ -1,0 +1,10 @@
+ALTER TABLE users ADD COLUMN global_role TEXT NOT NULL DEFAULT 'USER' CHECK(global_role IN ('USER','SUPER_ADMIN'));
+ALTER TABLE users ADD COLUMN disabled_at TEXT;
+CREATE TABLE global_settings(id INTEGER PRIMARY KEY CHECK(id=1), workspace_creation TEXT NOT NULL CHECK(workspace_creation IN ('ALL','SUPER_ADMIN')));
+INSERT INTO global_settings VALUES(1,'ALL');
+CREATE TABLE global_admin_audit(id TEXT PRIMARY KEY, actor_id TEXT NOT NULL REFERENCES users(id), action TEXT NOT NULL, target_id TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX global_admin_audit_date ON global_admin_audit(created_at DESC,id);
+CREATE TRIGGER protect_super_admin BEFORE UPDATE OF disabled_at ON users WHEN OLD.global_role='SUPER_ADMIN' AND NEW.disabled_at IS NOT NULL BEGIN SELECT RAISE(ABORT,'protected_admin'); END;
+CREATE TRIGGER revoke_disabled_sessions AFTER UPDATE OF disabled_at ON users WHEN NEW.disabled_at IS NOT NULL BEGIN DELETE FROM sessions WHERE user_id=NEW.id; END;
+CREATE TRIGGER reject_disabled_session BEFORE INSERT ON sessions WHEN EXISTS(SELECT 1 FROM users WHERE id=NEW.user_id AND disabled_at IS NOT NULL) BEGIN SELECT RAISE(ABORT,'disabled_account'); END;
+CREATE TRIGGER restrict_workspace_creation BEFORE INSERT ON workspaces WHEN NOT EXISTS(SELECT 1 FROM users WHERE id=NEW.owner_id AND disabled_at IS NULL AND (global_role='SUPER_ADMIN' OR (SELECT workspace_creation FROM global_settings WHERE id=1)='ALL')) BEGIN SELECT RAISE(ABORT,'workspace_forbidden'); END;

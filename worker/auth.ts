@@ -1,7 +1,7 @@
 import {checkInvitation,registrationAllowed,VALID_INVITATION_SQL,INVITE_REGISTRATION_GUARD_SQL,INVITE_MEMBERSHIP_SQL,INVITE_CONSUME_SQL} from './invitations';
 import {Env,fail,hash,id,token,cookie,setCookie,now,json} from './http';
-export interface User {id:string;email:string;name:string;avatar:string|null}
-export async function current(r:Request,e:Env):Promise<User|null>{const t=cookie(r,'fb_session');if(!/^[a-f0-9]{64}$/.test(t))return null;return e.DB.prepare('SELECT u.id,u.email,u.name,u.avatar FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').bind(await hash(t),now()).first<User>()}
+export interface User {id:string;email:string;name:string;avatar:string|null;global_role:'USER'|'SUPER_ADMIN';can_create_workspace:number}
+export async function current(r:Request,e:Env):Promise<User|null>{const t=cookie(r,'fb_session');if(!/^[a-f0-9]{64}$/.test(t))return null;return e.DB.prepare(`SELECT u.id,u.email,u.name,u.avatar,u.global_role,CASE WHEN u.global_role='SUPER_ADMIN' OR (SELECT workspace_creation FROM global_settings WHERE id=1)='ALL' THEN 1 ELSE 0 END AS can_create_workspace FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.disabled_at IS NULL`).bind(await hash(t),now()).first<User>()}
 export async function requireUser(r:Request,e:Env){return await current(r,e)??fail(401,'Iniciá sesión')}
 function redirect(location:string,cookies:string[]=[]){const h=new Headers({Location:location,'Cache-Control':'no-store'});for(const c of cookies)h.append('Set-Cookie',c);return new Response(null,{status:302,headers:h})}
 async function challenge(v:string){const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -17,10 +17,12 @@ export async function callback(r:Request,e:Env){
  if(!pr.ok)return failure('1');
  const p=await pr.json() as {sub:string,email:string,email_verified:boolean,name?:string,picture?:string};
  if(!p.sub||!p.email||p.email_verified!==true)return failure('1');
- const previous=await e.DB.prepare('SELECT id FROM users WHERE google_sub=?').bind(p.sub).first();
+ const previous=await e.DB.prepare('SELECT id,disabled_at FROM users WHERE google_sub=?').bind(p.sub).first<{id:string;disabled_at:string|null}>();
+ if(previous?.disabled_at)return failure('disabled');
+ const bootstrap=(e.SUPER_ADMIN_EMAILS??'').split(',').some(x=>x.trim().toLowerCase()===p.email.toLowerCase());
  const reason=invite?await checkInvitation(e,invite,p.email,now()):null;
  if(reason)return failure(reason);
- if(!registrationAllowed(e.REGISTRATION_MODE,e.REGISTRATION_ALLOWED_EMAILS,p.email,!!previous,!!invite))return failure('restricted');
+ if(!bootstrap&&!registrationAllowed(e.REGISTRATION_MODE,e.REGISTRATION_ALLOWED_EMAILS,p.email,!!previous,!!invite))return failure('restricted');
  const ts=now(),t=token(),guard=id();
  const statements:D1PreparedStatement[]=[];
  let invitedProject:string|undefined;
@@ -31,11 +33,11 @@ export async function callback(r:Request,e:Env){
   invitedProject=found.project_id;
   statements.push(e.DB.prepare(INVITE_REGISTRATION_GUARD_SQL).bind(guard,h,ts,email));
  }
- statements.push(e.DB.prepare('INSERT INTO users(id,google_sub,email,name,avatar) VALUES(?,?,?,?,?) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,name=excluded.name,avatar=excluded.avatar').bind(id(),p.sub,p.email,p.name??p.email,p.picture??null));
+ statements.push(e.DB.prepare(`INSERT INTO users(id,google_sub,email,name,avatar,global_role) VALUES(?,?,?,?,?,?) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,name=excluded.name,avatar=excluded.avatar,global_role=CASE WHEN excluded.global_role='SUPER_ADMIN' AND users.disabled_at IS NULL THEN 'SUPER_ADMIN' ELSE users.global_role END`).bind(id(),p.sub,p.email,p.name??p.email,p.picture??null,bootstrap?'SUPER_ADMIN':'USER'));
  if(invite){const h=await hash(invite);statements.push(e.DB.prepare(INVITE_MEMBERSHIP_SQL).bind(h,p.sub),e.DB.prepare(INVITE_CONSUME_SQL).bind(ts,p.sub,h),e.DB.prepare('DELETE FROM mutation_guards WHERE id=?').bind(guard));}
  statements.push(e.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(ts),e.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) SELECT ?,id,? FROM users WHERE google_sub=?').bind(await hash(t),ts+86400*14,p.sub));
  const old=cookie(r,'fb_session');if(old)statements.push(e.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(old)));
- try{await e.DB.batch(statements)}catch(err){if(invite&&String(err).includes('mutation_conflict'))return failure(await checkInvitation(e,invite,p.email,now())??'invalid');throw err;}
+ try{await e.DB.batch(statements)}catch(err){if(String(err).includes('disabled_account'))return failure('disabled');if(invite&&String(err).includes('mutation_conflict'))return failure(await checkInvitation(e,invite,p.email,now())??'invalid');throw err;}
  const [project,ticket]=(link??'').split(':');
  const destination=invitedProject?'/?project='+encodeURIComponent(invitedProject):project&&ticket?'/?project='+encodeURIComponent(project)+'&ticket='+encodeURIComponent(ticket):'/';
  return redirect(destination,[setCookie(r,'fb_oauth','',0),setCookie(r,'fb_session',t,86400*14)]);
