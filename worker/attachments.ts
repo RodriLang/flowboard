@@ -21,13 +21,13 @@ export async function attachments(r:Request,e:Env,u:User,p:string,t:string,item?
   const bytes=await readLimited(r),type=mediaType(bytes);if(!type)return fail(415,'Formato no admitido');
   const declared=r.headers.get('Content-Type')?.split(';')[0];if(declared!==type)return fail(415,'El formato del archivo no coincide');
   const name=cleanFilename(new URL(r.url).searchParams.get('name')||'archivo'),a=id(),key=`tickets/${t}/${a}`;
-  const result=await e.DB.prepare(`INSERT INTO ticket_attachments(id,ticket_id,uploader_id,filename,media_type,size,status)
+  const result=await (async()=>{try{return await e.DB.prepare(`INSERT INTO ticket_attachments(id,ticket_id,uploader_id,filename,media_type,size,status)
    SELECT ?,t.id,?,?,?,?, 'PENDING' FROM tickets t JOIN projects p ON p.id=t.project_id JOIN project_members m ON m.project_id=p.id
    WHERE t.id=? AND p.id=? AND m.user_id=? AND m.role IN ('ADMIN','MEMBER') AND t.archived_at IS NULL AND t.deleted_at IS NULL AND p.archived_at IS NULL
-   AND (SELECT COUNT(*) FROM ticket_attachments WHERE ticket_id=t.id)< ?`).bind(a,u.id,name,type,bytes.length,t,p,u.id,MAX_ATTACHMENTS).run();
+   AND (SELECT COUNT(*) FROM ticket_attachments WHERE ticket_id=t.id)< ?`).bind(a,u.id,name,type,bytes.length,t,p,u.id,MAX_ATTACHMENTS).run()}catch(err){const message=String(err);if(message.includes('attachment_project_quota'))return fail(409,'El proyecto alcanzó su límite de almacenamiento');if(message.includes('attachment_global_quota'))return fail(409,'La aplicación alcanzó su límite de almacenamiento');if(message.includes('attachment_access'))return fail(403,'Tu cuenta no está habilitada');throw err}})();
   if(!result.meta.changes)return fail(409,'No se pudo reservar el adjunto: límite de 10 archivos o acceso modificado');
-  try{const object=await bucket.put(key,bytes);if(!object)throw new Error('R2 put failed');const ready=await e.DB.prepare(`UPDATE ticket_attachments SET status='READY' WHERE id=? AND status='PENDING' AND EXISTS(SELECT 1 FROM tickets t JOIN projects p ON p.id=t.project_id JOIN project_members m ON m.project_id=p.id WHERE t.id=ticket_attachments.ticket_id AND t.archived_at IS NULL AND t.deleted_at IS NULL AND p.archived_at IS NULL AND m.user_id=? AND m.role IN ('ADMIN','MEMBER'))`).bind(a,u.id).run();if(!ready.meta.changes)throw new Error('Attachment reservation no longer valid');}
-  catch(err){try{await bucket.delete(key);await e.DB.prepare("DELETE FROM ticket_attachments WHERE id=? AND status='PENDING'").bind(a).run()}catch{console.error('Attachment cleanup pending',a)}throw err}
+  try{const object=await bucket.put(key,bytes);if(!object)throw new Error('R2 put failed');const ready=await e.DB.prepare(`UPDATE ticket_attachments SET status='READY' WHERE id=? AND status='PENDING' AND EXISTS(SELECT 1 FROM tickets t JOIN projects p ON p.id=t.project_id JOIN project_members m ON m.project_id=p.id WHERE t.id=ticket_attachments.ticket_id AND t.archived_at IS NULL AND t.deleted_at IS NULL AND p.archived_at IS NULL AND m.user_id=? AND m.role IN ('ADMIN','MEMBER') AND EXISTS(SELECT 1 FROM users WHERE id=m.user_id AND disabled_at IS NULL))`).bind(a,u.id).run();if(!ready.meta.changes)throw new Error('Attachment reservation no longer valid');}
+  catch(err){try{const claimed=await e.DB.prepare("UPDATE ticket_attachments SET status='DELETING' WHERE id=? AND status='PENDING'").bind(a).run();if(claimed.meta.changes){await bucket.delete(key);await e.DB.prepare("DELETE FROM ticket_attachments WHERE id=? AND status='DELETING'").bind(a).run()}}catch{console.error('Attachment cleanup pending',a)}throw err}
   return json({id:a},201);
  }
  if(!item)return fail(405,'Método no permitido');
@@ -40,7 +40,7 @@ export async function attachments(r:Request,e:Env,u:User,p:string,t:string,item?
  }
  if(m==='DELETE'&&(a.status==='READY'||a.status==='DELETING')){
   if(memberRole!=='ADMIN'&&a.uploader_id!==u.id)return fail(403,'Solo el autor o un administrador puede eliminar el adjunto');
-  const changed=await e.DB.prepare(`UPDATE ticket_attachments SET status='DELETING' WHERE id=? AND status IN ('READY','DELETING') AND EXISTS(SELECT 1 FROM tickets t JOIN projects p ON p.id=t.project_id JOIN project_members m ON m.project_id=p.id WHERE t.id=ticket_attachments.ticket_id AND t.archived_at IS NULL AND t.deleted_at IS NULL AND p.archived_at IS NULL AND m.user_id=? AND (m.role='ADMIN' OR (m.role='MEMBER' AND ticket_attachments.uploader_id=m.user_id)))`).bind(a.id,u.id).run();if(!changed.meta.changes)return fail(409,'El acceso cambió');
+  const changed=await e.DB.prepare(`UPDATE ticket_attachments SET status='DELETING' WHERE id=? AND status IN ('READY','DELETING') AND EXISTS(SELECT 1 FROM tickets t JOIN projects p ON p.id=t.project_id JOIN project_members m ON m.project_id=p.id WHERE t.id=ticket_attachments.ticket_id AND t.archived_at IS NULL AND t.deleted_at IS NULL AND p.archived_at IS NULL AND m.user_id=? AND EXISTS(SELECT 1 FROM users WHERE id=m.user_id AND disabled_at IS NULL) AND (m.role='ADMIN' OR (m.role='MEMBER' AND ticket_attachments.uploader_id=m.user_id)))`).bind(a.id,u.id).run();if(!changed.meta.changes)return fail(409,'El acceso cambió');
   await bucket.delete(key);await e.DB.prepare("DELETE FROM ticket_attachments WHERE id=? AND status='DELETING'").bind(a.id).run();return json({ok:true});
  }
  return fail(404,'Adjunto no disponible');

@@ -6,7 +6,7 @@ import {completionColumn,localDate,progress} from './planning.metrics';
 @Component({selector:'app-planning',standalone:true,templateUrl:'./planning.component.html',styleUrl:'./planning.component.scss'})
 export class PlanningComponent implements OnDestroy {
  board=input.required<Board>();openTicket=output<Ticket>();
- private api=inject(ApiService);private request=0;private timer?:ReturnType<typeof setInterval>;private destroyed=false;
+ private api=inject(ApiService);private request=0;private inFlight=0;private timer?:ReturnType<typeof setInterval>;private destroyed=false;
  private projectId=computed(()=>this.board().project.id);
  data=signal<PlanningData|null>(null);loading=signal(true);busy=signal(false);error=signal('');notice=signal('');
  tab=signal<'overview'|'epics'|'sprints'|'tickets'>('overview');draft=signal<PlanningDraft|null>(null);
@@ -22,10 +22,10 @@ export class PlanningComponent implements OnDestroy {
  filteredTickets=computed(()=>{const q=this.query().trim().toLowerCase();return this.board().tickets.filter(t=>(!q||`${this.board().project.code}-${t.number} ${t.title}`.toLowerCase().includes(q))&&(this.epicFilter()==='all'||(this.epicMap().get(t.id)??'none')===this.epicFilter())&&(this.sprintFilter()==='all'||(this.sprintMap().get(t.id)??'none')===this.sprintFilter()));});
  hasActive(sprints:readonly Sprint[]){return sprints.some(s=>s.status==='ACTIVE');}
  statuses:Record<SprintStatus,string>={PLANNED:'Planificado',ACTIVE:'Activo',CLOSED:'Cerrado'};
- constructor(){effect(()=>{const p=this.projectId();void this.load(p);});this.timer=setInterval(()=>{if(document.visibilityState==='visible'&&!this.busy()&&!this.draft()&&!this.selectedTicket())void this.load(this.projectId(),true)},30000);}
+ constructor(){effect(()=>{const p=this.projectId();void this.load(p);});this.timer=setInterval(()=>{if(document.visibilityState==='visible'&&!this.busy()&&!this.draft()&&!this.selectedTicket()&&!this.inFlight)void this.load(this.projectId(),true)},30000);}
  ngOnDestroy(){this.destroyed=true;++this.request;clearInterval(this.timer);}
  private message(e:unknown){return e instanceof Error?e.message:'No se pudo guardar';}
- async load(p=this.projectId(),silent=false){const seq=++this.request;if(!silent){this.loading.set(true);this.error.set('');}try{const d=await this.api.planning(p);if(!this.destroyed&&seq===this.request&&p===this.projectId())this.data.set(d);return true;}catch(e){if(!this.destroyed&&seq===this.request&&!silent)this.error.set(this.message(e));return false;}finally{if(!this.destroyed&&seq===this.request)this.loading.set(false);}}
+ async load(p=this.projectId(),silent=false){const seq=++this.request;this.inFlight++;if(!silent){this.loading.set(true);this.error.set('');}try{const d=await this.api.planning(p);if(!this.destroyed&&seq===this.request&&p===this.projectId())this.data.set(d);return true;}catch(e){if(!this.destroyed&&seq===this.request&&!silent)this.error.set(this.message(e));return false;}finally{this.inFlight--;if(!this.destroyed&&seq===this.request)this.loading.set(false);}}
  select(tab:'overview'|'epics'|'sprints'|'tickets'){if(this.busy())return;this.tab.set(tab);this.draft.set(null);this.removal.set(null);this.selectedTicket.set('');this.notice.set('');this.error.set('');}
  groupProgress(kind:'epic'|'sprint',id:string){const map=kind==='epic'?this.epicMap():this.sprintMap();return progress(this.board().tickets.filter(t=>map.get(t.id)===id),this.completed());}
  countColumn(id:string){return this.board().tickets.filter(t=>t.column_id===id).length;}
