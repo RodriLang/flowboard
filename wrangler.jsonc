@@ -9,9 +9,12 @@
     "required": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
   },
   "vars": {
-    "SUPER_ADMIN_EMAILS": "",
-    "REGISTRATION_MODE": "OPEN",
-    "REGISTRATION_ALLOWED_EMAILS": "",
+    "SUPER_ADMIN_EMAILS": "rodrigolang90@gmail.com",
+    "REGISTRATION_MODE": "INVITE_ONLY",
+    "REGISTRATION_ALLOWED_EMAILS": "rodrigolang90@gmail.com",
+  },
+  "triggers": {
+    "crons": ["17 * * * *"],
   },
   "assets": {
     "directory": "./dist/flowboard/browser",
